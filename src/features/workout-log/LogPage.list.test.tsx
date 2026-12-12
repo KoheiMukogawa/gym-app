@@ -139,6 +139,25 @@ describe('LogPage list input', () => {
     expect(screen.queryByLabelText('1セット目の重さ')).toBeNull()
   })
 
+  it('goes back to today\'s record when the history entry of the exercise picker is popped', async () => {
+    seedDraftWithExercise()
+    route.pathname = '/log'
+    navigate.mockImplementation((to: unknown, options?: { state?: unknown }) => { route.state = to === -1 ? null : options?.state ?? route.state })
+    const view = render(<ToastProvider><LogPage /></ToastProvider>)
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('1セット目の重さ'), '100')
+    await user.type(screen.getByLabelText('1セット目の回数'), '5')
+    await user.click(screen.getByRole('button', { name: '今日の記録に戻る' }))
+    await user.click(await screen.findByRole('button', { name: '種目を追加' }))
+    await screen.findByRole('heading', { name: '種目を選択' })
+    await waitFor(() => expect(route.state).toEqual({ recEdit: true }))
+    // Swiping back removes the state while staying on /log.
+    route.state = null
+    view.rerender(<ToastProvider><LogPage /></ToastProvider>)
+    expect(await screen.findByRole('button', { name: 'ホームに戻る' })).toBeVisible()
+    expect(screen.queryByRole('heading', { name: '種目を選択' })).toBeNull()
+  })
+
   it('saves the typed rows when the next set is added, then lists them in today\'s summary', async () => {
     seedDraftWithExercise()
     const user = userEvent.setup()

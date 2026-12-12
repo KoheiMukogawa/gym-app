@@ -102,6 +102,6 @@ export function AppShell(){
     <FeedbackReplyGate unseen={replyState}/>
     <PollGate polls={polls}/>
     {/* LINEなどと同じく、ホームインジケーターの領域に少し重ねて下端に寄せる */}
-    {!fullHeightDock&&<nav aria-label="メイン" className="glass-navigation fixed inset-x-5 bottom-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.75rem))] z-40 mx-auto flex max-w-[calc(32rem-2.5rem)] rounded-full">{TABS.map(t=><NavLink key={t.to} to={t.to} end={t.to==='/'} className="flex h-14 min-h-14 min-w-0 flex-1 items-center justify-center rounded-full px-0.5 text-xs">{({isActive})=><span className={`flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-full transition-colors ${isActive?'bg-white/10 font-semibold text-accent':'text-fg/75 hover:bg-white/5'}`}>{t.label}</span>}</NavLink>)}</nav>}
+    {!fullHeightDock&&<nav aria-label="メイン" className="glass-navigation fixed inset-x-5 bottom-[max(0.25rem,calc(env(safe-area-inset-bottom)-0.75rem))] z-40 mx-auto flex max-w-[calc(32rem-2.5rem)] rounded-full">{TABS.map(t=><NavLink key={t.to} to={t.to} end={t.to==='/'} replace className="flex h-14 min-h-14 min-w-0 flex-1 items-center justify-center rounded-full px-0.5 text-xs">{({isActive})=><span className={`flex min-h-11 w-full items-center justify-center whitespace-nowrap rounded-full transition-colors ${isActive?'bg-white/10 font-semibold text-accent':'text-fg/75 hover:bg-white/5'}`}>{t.label}</span>}</NavLink>)}</nav>}
   </div>
 }

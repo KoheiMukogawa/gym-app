@@ -743,16 +743,18 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     return true
   }
 
-  // 一覧入力の記録入力（REC-05）に入ったら履歴を1つ積み、横にスワイプして戻る操作でホームではなく今日の記録（REC-03）に戻す
+  // 一覧入力の記録入力（REC-05）と、記録があるときの種目を選択（REC-04）に入ったら履歴を1つ積み、
+  // 横にスワイプして戻る操作でホームではなく今日の記録（REC-03）に戻す
   const editEntryPushed = useRef(false)
   const onLog = location.pathname === '/log'
-  const backedFromEdit = editEntryPushed.current && onLog && !picking && !(location.state as { recEdit?: boolean } | null)?.recEdit
+  const underToday = mode === 'list' && (!picking || (listChoosing && (state.sets.length > 0 || heldCount > 0)))
+  const backedFromEdit = editEntryPushed.current && onLog && underToday && !(location.state as { recEdit?: boolean } | null)?.recEdit
   useEffect(() => {
     if (mode !== 'list' || !onLog) return
-    if (!picking && !editEntryPushed.current) {
+    if (underToday && !editEntryPushed.current) {
       editEntryPushed.current = true
       navigate('/log', { state: { recEdit: true } })
-    } else if (picking && editEntryPushed.current) {
+    } else if (!underToday && editEntryPushed.current) {
       // 画面内の操作でREC-03などに移ったときは、積んだ履歴を戻す
       editEntryPushed.current = false
       navigate(-1)
@@ -765,7 +767,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     }
     // leaveList はそのときの入力を読むので、状態が変わるたびに作り直されるものを依存に入れない
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, onLog, picking, backedFromEdit])
+  }, [mode, onLog, underToday, backedFromEdit])
 
   /** 次のセットの行を足す。打ち終えたセットはこの時点で保存し、今日の記録に反映する */
   async function addListRow() {
