@@ -5,6 +5,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { Button } from '../../components/ui/Button'
 import { useSession } from '../auth/SessionProvider'
 import { Avatar } from '../profile/Avatar'
+import { SongLine } from '../music/SongLine'
 import { communityMessage, formatMetric, rankMembers, type Member, type RankLift, type RankMetric } from './queries'
 import { DotsNotice, LiftFilter, MetricTabs } from './RankingParts'
 import { RankingParticipation } from './RankingParticipation'
@@ -16,7 +17,7 @@ export function GlobalRanking(){
  const detail=members.find(member=>member.user_id===person)
  return <section className="space-y-3" aria-label="全体ランキング"><MetricTabs value={mode} onChange={setMode}/>
  {mode==='total'&&<LiftFilter value={lift} onChange={setLift}/>}
- {loading?<Spinner/>:error?<div><p role="alert">{error}</p><Button onClick={()=>setAttempt(n=>n+1)}>再試行</Button></div>:<RankingParticipation mode={mode} global onJoined={()=>setAttempt(n=>n+1)}>{!rows.length?<p className="min-h-64 py-6 text-center text-sm text-muted">参加者はまだいません</p>:<ol className="divide-y divide-border">{rows.map(m=><li key={m.user_id}><button type="button" className={`flex min-h-20 w-full items-center gap-3 px-2 text-left ${m.user_id===userId?'bg-surface':''}`} onClick={()=>setPerson(m.user_id)}><span className="w-6 text-sm text-muted">{m.rank??'—'}</span><Avatar icon={m.icon} name={m.display_name} size="h-12 w-12"/><span className="min-w-0 flex-1 break-words text-base">{m.display_name}{m.user_id===userId&&<span className="ml-2 text-xs text-muted">自分</span>}</span><strong className="shrink-0 tabular-nums">{formatMetric(m.value,mode)}</strong></button></li>)}</ol>}</RankingParticipation>}
+ {loading?<Spinner/>:error?<div><p role="alert">{error}</p><Button onClick={()=>setAttempt(n=>n+1)}>再試行</Button></div>:<RankingParticipation mode={mode} global onJoined={()=>setAttempt(n=>n+1)}>{!rows.length?<p className="min-h-64 py-6 text-center text-sm text-muted">参加者はまだいません</p>:<ol className="divide-y divide-border">{rows.map(m=><li key={m.user_id}><button type="button" className={`flex min-h-20 w-full items-center gap-3 px-2 text-left ${m.user_id===userId?'bg-surface':''}`} onClick={()=>setPerson(m.user_id)}><span className="w-6 text-sm text-muted">{m.rank??'—'}</span><Avatar icon={m.icon} name={m.display_name} size="h-12 w-12"/><span className="min-w-0 flex-1 break-words text-base">{m.display_name}{m.user_id===userId&&<span className="ml-2 text-xs text-muted">自分</span>}<SongLine song={m.song}/></span><strong className="shrink-0 tabular-nums">{formatMetric(m.value,mode)}</strong></button></li>)}</ol>}</RankingParticipation>}
  {detail&&<MemberDetail member={detail} onClose={()=>setPerson(null)} onBlocked={id=>setMembers(list=>list.filter(m=>m.user_id!==id))}/>}
  {/* 説明はランキングの下。まず順位が目に入るようにする。 */}
  <div className="space-y-1 border-t border-border pt-3">

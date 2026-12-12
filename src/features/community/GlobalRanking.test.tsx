@@ -108,3 +108,13 @@ it('opens a member detail with the three published lift values', async () => {
   await userEvent.click(screen.getByRole('button', { name: '閉じる' }))
   expect(screen.queryByRole('region', { name: '参加者の記録' })).not.toBeInTheDocument()
 })
+
+it('shows the favorite song under the name, only for people who set one', async () => {
+  const song = { id: 1, title: 'Lose Yourself', artist: 'エミネム', artwork: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg' }
+  show([member('a', '曲あり', { song }), member('b', '曲なし', { song: null })])
+  await screen.findByRole('list')
+  const [withSong, without] = within(screen.getByRole('list')).getAllByRole('listitem')
+  expect(withSong).toHaveTextContent('Lose Yourself')
+  expect(withSong).toHaveTextContent('エミネム')
+  expect(without).not.toHaveTextContent('♪')
+})

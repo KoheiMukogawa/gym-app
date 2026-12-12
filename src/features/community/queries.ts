@@ -2,11 +2,14 @@ import { toMessage } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 import { isPhoto } from '../profile/photo'
 import type { DotsFormula } from '../../lib/dots'
+import type { FavoriteSong } from '../music/songs'
 export type { DotsFormula }
 export type Community = { id: string; name: string; owner_id: string; invite_code: string | null }
 export type RankMetric = 'total' | 'growth' | 'dots'
-export type CommunityProfile = { global_ranking?: boolean; dots_opt_in?: boolean; dots_formula?: DotsFormula | null; user_id: string; display_name: string; icon: string; bio: string }
+export type CommunityProfile = { global_ranking?: boolean; dots_opt_in?: boolean; dots_formula?: DotsFormula | null; user_id: string; display_name: string; icon: string; bio: string; song_id?: number | null; song_title?: string | null; song_artist?: string | null; song_artwork?: string | null }
 export type Member = CommunityProfile & {
+  /** ランキングの関数が返す、お気に入りの曲（無ければ null。古い応答では無い） */
+  song?: FavoriteSong | null
   total: number | null; growth: number | null; dots: number | null; dots_opt_in: boolean
   lifts: Record<'squat' | 'bench' | 'deadlift', number | null>
   points: { lift: string; date: string; value: number }[]
@@ -70,6 +73,6 @@ export function formatMetric(value: number | null, metric: RankMetric): string {
 export function communityMessage(error: unknown): string {
   const e = error as { code?: string; message?: string } | null
   if (['PGRST202', 'PGRST205', '42P01'].includes(e?.code ?? '')) return 'コミュニティ機能の準備中です。データベースの更新が必要です。'
-  const known = ['ログインが必要です', '先にプロフィールを保存してください', '招待コードが見つかりません', 'コミュニティに参加していません', '作成者はコミュニティの削除を選んでください', 'この操作はできません', 'プロフィールの入力内容を確認してください', 'DOTSの係数を選んでください', '使えない言葉が含まれています']
+  const known = ['ログインが必要です', '先にプロフィールを保存してください', '招待コードが見つかりません', 'コミュニティに参加していません', '作成者はコミュニティの削除を選んでください', 'この操作はできません', 'プロフィールの入力内容を確認してください', 'DOTSの係数を選んでください', '使えない言葉が含まれています', 'この曲は登録できません', 'プロフィールを保存してから登録してください']
   return known.includes(e?.message ?? '') ? e!.message! : toMessage(error)
 }

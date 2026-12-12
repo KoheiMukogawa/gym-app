@@ -12,6 +12,8 @@ import { Link } from 'react-router-dom'
 import { useLogInputMode } from '../workout-log/inputMode'
 import { PageHeader } from '../../components/PageHeader'
 import { BlockedUsers } from '../safety/BlockedUsers'
+import { SongPicker } from '../music/SongPicker'
+import { artworkAt, saveFavoriteSong, type FavoriteSong } from '../music/songs'
 export function ProfilePage() {
   const { userId,profile:account,refreshProfile }=useSession()
   const inputMode=useLogInputMode(userId)
@@ -23,8 +25,10 @@ export function ProfilePage() {
   const [cropFile,setCropFile]=useState<File|null>(null)
   const [photo,setPhoto]=useState<{blob:Blob;url:string}|null>(null),[savedIcon,setSavedIcon]=useState('initials')
   useEffect(()=>()=>{if(photo)URL.revokeObjectURL(photo.url)},[photo])
+  const [song,setSong]=useState<FavoriteSong|null>(null),[pickingSong,setPickingSong]=useState(false),[songBusy,setSongBusy]=useState(false),[songError,setSongError]=useState<string|null>(null)
+  async function changeSong(next:FavoriteSong|null){if(songBusy)return;setSongBusy(true);setSongError(null);try{await saveFavoriteSong(next);setSong(next)}catch(e){setSongError(communityMessage(e))}finally{setSongBusy(false)}}
   const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null),[saved,setSaved]=useState(false),[attempt,setAttempt]=useState(0)
-  useEffect(()=>{let active=true;setLoading(true);setError(null);if(userId)profile(userId).then(p=>{if(active){setName(p?.display_name??account?.display_name??'');setIcon(p?.icon??'initials');setSavedIcon(p?.icon??'initials');setBio(p?.bio??'');setPublicRank(p?.global_ranking??false);setDotsOptIn(p?.dots_opt_in??false);setDotsFormula(p?.dots_formula??null);setStoredDots({optIn:p?.dots_opt_in??false,formula:p?.dots_formula??null})}}).catch(e=>{if(active)setError(communityMessage(e))}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[userId,attempt])
+  useEffect(()=>{let active=true;setLoading(true);setError(null);if(userId)profile(userId).then(p=>{if(active){setName(p?.display_name??account?.display_name??'');setIcon(p?.icon??'initials');setSavedIcon(p?.icon??'initials');setBio(p?.bio??'');setPublicRank(p?.global_ranking??false);setDotsOptIn(p?.dots_opt_in??false);setDotsFormula(p?.dots_formula??null);setStoredDots({optIn:p?.dots_opt_in??false,formula:p?.dots_formula??null});setSong(p&&p.song_id&&p.song_title&&p.song_artist&&p.song_artwork?{id:p.song_id,title:p.song_title,artist:p.song_artist,artwork:p.song_artwork}:null)}}).catch(e=>{if(active)setError(communityMessage(e))}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[userId,attempt])
   if(loading)return <Spinner/>
   return <section className="space-y-6 p-4"><PageHeader title="プロフィール" />
     {error&&<div><p role="alert" className="text-sm text-accent">{error}</p><button className="min-h-14 text-sm" onClick={()=>setAttempt(n=>n+1)}>再読み込み</button></div>}
@@ -55,6 +59,13 @@ export function ProfilePage() {
       <Button type="submit" disabled={busy||!name.trim()||(dotsOptIn&&!dotsFormula)}>{busy?'保存中…':'プロフィールを保存'}</Button>{saved&&<p role="status" className="text-sm">保存しました</p>}
       </section>
     </form>
+    <section aria-labelledby="favorite-song-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
+      <div><h2 id="favorite-song-heading" className="font-semibold">お気に入りの曲</h2><p className="mt-1 text-xs text-muted">ランキングに参加していると、ほかの利用者にも表示されます。</p></div>
+      {song&&<div className="flex items-center gap-3"><img src={artworkAt(song.artwork,200)} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg bg-border"/><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{song.title}</p><p className="truncate text-xs text-muted">{song.artist}</p></div></div>}
+      {songError&&<p role="alert" className="text-sm text-accent">{songError}</p>}
+      <div className="flex gap-2"><Button variant="ghost" disabled={songBusy} onClick={()=>{setSongError(null);setPickingSong(true)}}>{song?'曲を変更':'曲を選ぶ'}</Button>{song&&<Button variant="ghost" disabled={songBusy} onClick={()=>void changeSong(null)}>外す</Button>}</div>
+      {pickingSong&&<SongPicker onClose={()=>setPickingSong(false)} onSelect={next=>{setPickingSong(false);void changeSong(next)}}/>}
+    </section>
     <section role="radiogroup" aria-labelledby="log-input-mode-heading" className="space-y-3 rounded-2xl border border-border bg-surface p-4">
       <div><h2 id="log-input-mode-heading" className="font-semibold">アプリ設定</h2><p className="mt-1 text-xs text-muted">記録の入れ方</p></div>
       {([['dial','ダイヤル','1セットずつダイヤルで合わせて「セット完了」'],['list','一覧','セットを表に並べて、重量と回数を数字で打つ']] as const).map(([value,label,description])=><label key={value} className="flex min-h-14 items-center gap-3 rounded-xl border border-border px-4 py-2 text-sm"><input type="radio" name="log-input-mode" checked={inputMode.mode===value} onChange={()=>inputMode.setMode(value)} className="h-5 w-5 accent-accent"/><span><span className="block font-semibold">{label}</span><span className="block text-xs text-muted">{description}</span></span></label>)}

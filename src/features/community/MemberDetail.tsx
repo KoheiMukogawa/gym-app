@@ -6,6 +6,8 @@ import { IS_DEMO } from '../../lib/demoMode'
 import { useSession } from '../auth/SessionProvider'
 import { Avatar } from '../profile/Avatar'
 import { blockUser, REPORT_DETAIL_MAX, REPORT_REASONS, reportUser, safetyMessage, type ReportReason } from '../safety/queries'
+import { SongPreviewButton } from '../music/SongPreviewButton'
+import { appleMusicUrl, artworkAt } from '../music/songs'
 import type { Member } from './queries'
 
 const lifts = [{ key: 'squat', name: 'スクワット' }, { key: 'bench', name: 'ベンチプレス' }, { key: 'deadlift', name: 'デッドリフト' }] as const
@@ -83,6 +85,15 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
   return <BottomSheet title={title} closeLabel="閉じる" onDismiss={onClose}>
     <section className="space-y-4 overflow-y-auto px-5 pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-label={`${member.display_name}の記録`}>
       {showHistory && member.bio && <p className="break-words text-sm text-muted">{member.bio}</p>}
+      {member.song && <div className="flex items-center gap-3" aria-label="お気に入りの曲" role="group">
+        <img src={artworkAt(member.song.artwork, 200)} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg bg-border" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{member.song.title}</p>
+          <p className="truncate text-xs text-muted">{member.song.artist}</p>
+          <a href={appleMusicUrl(member.song.id)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center text-xs text-accent">Apple Musicで開く</a>
+        </div>
+        <SongPreviewButton song={member.song} />
+      </div>}
       {lifts.map((lift) => {
         const points = member.points.filter((point) => point.lift === lift.key)
         return <div key={lift.key}>

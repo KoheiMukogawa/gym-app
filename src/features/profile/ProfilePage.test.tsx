@@ -17,6 +17,8 @@ Object.defineProperties(HTMLDialogElement.prototype, {
 })
 const prepared = { canvas: { toBlob: (done: (blob: Blob) => void) => done(new Blob(['p'], { type: 'image/jpeg' })) }, width: 800, height: 400 }
 vi.mock('./photo', async (original) => ({ ...await original<typeof import('./photo')>(), ...photo }))
+const music = vi.hoisted(() => ({ searchSongs: vi.fn() }))
+vi.mock('../music/songs', async (original) => ({ ...await original<typeof import('../music/songs')>(), ...music }))
 import { ProfilePage } from './ProfilePage'
 
 const base = { user_id: 'me', display_name: '自分', icon: 'initials', bio: '', global_ranking: true }
@@ -153,4 +155,29 @@ it('leaves the icon as it was when the cropper is closed', async () => {
   await userEvent.click(await screen.findByRole('button', { name: '閉じる' }))
   expect(screen.getByRole('button', { name: 'バーベル' })).toHaveAttribute('aria-pressed', 'true')
   expect(photo.cropAvatar).not.toHaveBeenCalled()
+})
+
+it('picks a favorite song, saves it right away, and removes it again', async () => {
+  const song = { id: 1, title: 'Lose Yourself', artist: 'エミネム', artwork: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg' }
+  music.searchSongs.mockResolvedValue([song])
+  profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null })
+  renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: '曲を選ぶ' }))
+  await userEvent.type(screen.getByLabelText('曲名かアーティスト名'), 'エミネム')
+  await userEvent.click(await screen.findByRole('button', { name: /Lose Yourself/ }))
+  expect(await screen.findByRole('button', { name: '曲を変更' })).toBeInTheDocument()
+  expect(rpc).toHaveBeenLastCalledWith('save_favorite_song', { p_id: 1, p_title: 'Lose Yourself', p_artist: 'エミネム', p_artwork: song.artwork })
+  await userEvent.click(screen.getByRole('button', { name: '外す' }))
+  expect(await screen.findByRole('button', { name: '曲を選ぶ' })).toBeInTheDocument()
+  expect(rpc).toHaveBeenLastCalledWith('save_favorite_song', { p_id: null, p_title: null, p_artist: null, p_artwork: null })
+})
+
+it('shows a saved song and keeps it when the save fails', async () => {
+  profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null, song_id: 1, song_title: 'Lose Yourself', song_artist: 'エミネム', song_artwork: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg' })
+  rpc.mockResolvedValue({ error: { message: 'プロフィールを保存してから登録してください' } })
+  renderPage()
+  expect(await screen.findByText('Lose Yourself')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '外す' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('プロフィールを保存してから登録してください')
+  expect(screen.getByText('Lose Yourself')).toBeInTheDocument()
 })

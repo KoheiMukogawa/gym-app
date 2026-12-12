@@ -26,10 +26,22 @@ const member = (user_id: string, display_name: string): Member => ({
 beforeEach(() => {
   vi.clearAllMocks()
   demo.value = false
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) }))
   rpc.mockResolvedValue({ data: null, error: null })
 })
 
 describe('MemberDetail', () => {
+  it('shows the favorite song with a play button, and nothing for people without one', () => {
+    const song = { id: 1, title: 'Lose Yourself', artist: 'エミネム', artwork: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg' }
+    const { unmount } = render(<MemberDetail member={{ ...member('a', '太郎'), song }} onClose={vi.fn()} />)
+    expect(screen.getByRole('group', { name: 'お気に入りの曲' })).toHaveTextContent('Lose Yourself')
+    expect(screen.getByRole('button', { name: 'Lose Yourselfを30秒再生' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Apple Musicで開く' })).toHaveAttribute('href', 'https://music.apple.com/jp/song/1')
+    unmount()
+    render(<MemberDetail member={member('b', '次郎')} onClose={vi.fn()} />)
+    expect(screen.queryByRole('group', { name: 'お気に入りの曲' })).toBeNull()
+  })
+
   it('offers report and block for other people, but not for oneself or in the landing demo', () => {
     const { unmount } = render(<MemberDetail member={member('a', '太郎')} onClose={vi.fn()} />)
     expect(screen.getByRole('button', { name: '通報する' })).toBeInTheDocument()
