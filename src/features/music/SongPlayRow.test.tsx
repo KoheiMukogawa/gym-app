@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 
 const { lookup } = vi.hoisted(() => ({ lookup: vi.fn() }))
 vi.mock('./songs', async (original) => ({ ...await original<typeof import('./songs')>(), lookupPreviewUrl: lookup }))
-import { SongPreviewButton } from './SongPreviewButton'
+import { SongPlayRow } from './SongPlayRow'
 import { stopPreview } from './previewPlayer'
 
 const SONG = { id: 1, title: 'Lose Yourself', artist: 'エミネム', artwork: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg' }
@@ -23,10 +23,10 @@ beforeEach(() => {
   act(() => stopPreview())
 })
 
-describe('SongPreviewButton', () => {
+describe('SongPlayRow', () => {
   it('plays the preview when pressed and stops when pressed again', async () => {
     const user = userEvent.setup()
-    render(<SongPreviewButton song={SONG} />)
+    render(<SongPlayRow song={SONG} />)
     const button = await screen.findByRole('button', { name: 'Lose Yourselfを30秒再生' })
     await waitFor(() => expect(button).toBeEnabled())
     await user.click(button)
@@ -40,7 +40,7 @@ describe('SongPreviewButton', () => {
 
   it('plays one song at a time', async () => {
     const user = userEvent.setup()
-    render(<><SongPreviewButton song={SONG} /><SongPreviewButton song={OTHER} /></>)
+    render(<><SongPlayRow song={SONG} /><SongPlayRow song={OTHER} /></>)
     const first = await screen.findByRole('button', { name: 'Lose Yourselfを30秒再生' })
     const second = await screen.findByRole('button', { name: 'Stanを30秒再生' })
     await waitFor(() => { expect(first).toBeEnabled(); expect(second).toBeEnabled() })
@@ -53,14 +53,14 @@ describe('SongPreviewButton', () => {
 
   it('disables the button and says so when there is no preview', async () => {
     lookup.mockResolvedValue(null)
-    render(<SongPreviewButton song={SONG} />)
+    render(<SongPlayRow song={SONG} />)
     expect(await screen.findByText('プレビューがありません')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Lose Yourselfを30秒再生' })).toBeDisabled()
   })
 
   it('stops when the app goes to the background', async () => {
     const user = userEvent.setup()
-    render(<SongPreviewButton song={SONG} />)
+    render(<SongPlayRow song={SONG} />)
     const button = await screen.findByRole('button', { name: 'Lose Yourselfを30秒再生' })
     await waitFor(() => expect(button).toBeEnabled())
     await user.click(button)

@@ -5,9 +5,13 @@ import { Button } from '../../components/ui/Button'
 import { IS_DEMO } from '../../lib/demoMode'
 import { useSession } from '../auth/SessionProvider'
 import { Avatar } from '../profile/Avatar'
+import { FlipAvatar } from '../music/FlipAvatar'
 import { blockUser, REPORT_DETAIL_MAX, REPORT_REASONS, reportUser, safetyMessage, type ReportReason } from '../safety/queries'
-import { SongPreviewButton } from '../music/SongPreviewButton'
-import { appleMusicUrl, artworkAt } from '../music/songs'
+import { SongPlayRow } from '../music/SongPlayRow'
+import { usePreviewState } from '../music/previewPlayer'
+import { SongPicker } from '../music/SongPicker'
+import { saveFavoriteSong, type FavoriteSong } from '../music/songs'
+import { communityMessage } from './queries'
 import type { Member } from './queries'
 
 const lifts = [{ key: 'squat', name: 'スクワット' }, { key: 'bench', name: 'ベンチプレス' }, { key: 'deadlift', name: 'デッドリフト' }] as const
@@ -20,9 +24,11 @@ type View = 'detail' | 'report' | 'reported' | 'block'
  * ランキングのメンバーの記録。ほかの人には下に「通報する」「ブロックする」を出す（App Storeの審査ガイドライン1.2）。
  * ブロックすると onBlocked で親がその人を一覧から外し、シートを閉じる。
  */
-export function MemberDetail({ member, onClose, onBlocked, showHistory = false }: { member: Member; onClose: () => void; onBlocked?: (userId: string) => void; showHistory?: boolean }) {
+export function MemberDetail({ member, onClose, onBlocked, onSongChange, showHistory = false }: { member: Member; onClose: () => void; onBlocked?: (userId: string) => void; /** 自分の曲を登録したときに、親の一覧を更新する */ onSongChange?: (song: FavoriteSong) => void; showHistory?: boolean }) {
   const { userId } = useSession()
   const [view, setView] = useState<View>('detail')
+  const preview = usePreviewState()
+  const playing = !!member.song && preview?.id === member.song.id && preview.status === 'playing'
   const [reason, setReason] = useState<ReportReason | null>(null)
   const [detail, setDetail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,6 +36,10 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
   const lock = useRef(false)
   // 自分自身と、紹介ページの見本では出さない
   const canAct = member.user_id !== userId && !IS_DEMO
+  // 自分で、まだ曲が無いときは、曲の行の位置から登録できる
+  const canAddSong = member.user_id === userId && !member.song && !IS_DEMO
+  const [pickingSong, setPickingSong] = useState(false)
+  const [songError, setSongError] = useState<string | null>(null)
 
   async function run(action: () => Promise<void>) {
     if (lock.current) return
@@ -38,11 +48,12 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
   }
   const go = (next: View) => { setError(null); setView(next) }
 
-  const title = <span className="flex min-w-0 items-center gap-2 break-words"><Avatar icon={member.icon} name={member.display_name}/> {member.display_name}</span>
+  const detailTitle = <span className="flex min-w-0 items-center gap-3"><FlipAvatar icon={member.icon} name={member.display_name} song={member.song} size={64} playing={playing}/><span className="min-w-0"><span className="block break-words leading-6">{member.display_name}</span>{member.song ? <SongPlayRow song={member.song}/> : canAddSong && <button type="button" onClick={() => { setSongError(null); setPickingSong(true) }} className="-my-1.5 flex min-h-11 items-center text-left text-sm font-normal text-muted active:opacity-70">＋ お気に入りの音楽を追加</button>}</span></span>
+  const plainTitle = <span className="flex min-w-0 items-center gap-2 break-words"><Avatar icon={member.icon} name={member.display_name}/> {member.display_name}</span>
   const body = 'space-y-4 overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]'
   const alert = error && <p role="alert" className="text-sm text-accent">{error}</p>
 
-  if (view === 'report') return <BottomSheet title={title} closeLabel="閉じる" onDismiss={onClose} dismissible={!busy}>
+  if (view === 'report') return <BottomSheet title={plainTitle} closeLabel="閉じる" onDismiss={onClose} dismissible={!busy}>
     <form className={body} aria-label="通報" onSubmit={(e) => { e.preventDefault(); if (reason) void run(async () => { await reportUser(member.user_id, reason, detail); go('reported') }) }}>
       <fieldset className="space-y-1">
         <legend className="mb-2 text-sm font-semibold">通報する理由</legend>
@@ -62,7 +73,7 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
     </form>
   </BottomSheet>
 
-  if (view === 'reported') return <BottomSheet title={title} closeLabel="閉じる" onDismiss={onClose}>
+  if (view === 'reported') return <BottomSheet title={plainTitle} closeLabel="閉じる" onDismiss={onClose}>
     <section className={body} aria-label="通報しました">
       <p className="text-sm leading-relaxed">通報しました。運営が確認します。</p>
       <p className="text-sm leading-relaxed text-muted">この人をブロックすると、あなたのランキングに表示されなくなります。</p>
@@ -71,7 +82,7 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
     </section>
   </BottomSheet>
 
-  if (view === 'block') return <BottomSheet title={title} closeLabel="閉じる" onDismiss={onClose} dismissible={!busy}>
+  if (view === 'block') return <BottomSheet title={plainTitle} closeLabel="閉じる" onDismiss={onClose} dismissible={!busy}>
     <section className={body} aria-label="ブロック">
       <p className="text-sm leading-relaxed">{member.display_name}さんをブロックしますか？</p>
       <p className="text-sm leading-relaxed text-muted">全体とコミュニティのランキングに表示されなくなります。相手には知らされません。プロフィールの「ブロックした人」から解除できます。</p>
@@ -82,18 +93,11 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
   </BottomSheet>
 
   // 通報・ブロックのボタンが高さ56pxで文字が中央にあり余白が足されて見えるので、下は端末の安全領域だけ空ける
-  return <BottomSheet title={title} closeLabel="閉じる" onDismiss={onClose}>
+  return <>
+  <BottomSheet title={detailTitle} label={member.display_name} closeLabel="閉じる" onDismiss={onClose}>
     <section className="space-y-4 overflow-y-auto px-5 pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-label={`${member.display_name}の記録`}>
+      {songError && <p role="alert" className="text-sm text-accent">{songError}</p>}
       {showHistory && member.bio && <p className="break-words text-sm text-muted">{member.bio}</p>}
-      {member.song && <div className="flex items-center gap-3" aria-label="お気に入りの曲" role="group">
-        <img src={artworkAt(member.song.artwork, 200)} alt="" width={56} height={56} className="h-14 w-14 shrink-0 rounded-lg bg-border" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{member.song.title}</p>
-          <p className="truncate text-xs text-muted">{member.song.artist}</p>
-          <a href={appleMusicUrl(member.song.id)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-8 items-center text-xs text-accent">Apple Musicで開く</a>
-        </div>
-        <SongPreviewButton song={member.song} />
-      </div>}
       {lifts.map((lift) => {
         const points = member.points.filter((point) => point.lift === lift.key)
         return <div key={lift.key}>
@@ -107,4 +111,9 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
       </div>}
     </section>
   </BottomSheet>
+  {pickingSong && <SongPicker onClose={() => setPickingSong(false)} onSelect={(song) => {
+    setPickingSong(false)
+    saveFavoriteSong(song).then(() => onSongChange?.(song)).catch((e: unknown) => setSongError(communityMessage(e)))
+  }} />}
+  </>
 }

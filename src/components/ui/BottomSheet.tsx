@@ -10,10 +10,12 @@ type Props = {
   initialFocusRef?: RefObject<HTMLElement | null>
   /** 右上の×の読み上げ名。入力のないお知らせなどでは「閉じる」 */
   closeLabel?: string
+  /** 見出しに操作の部品を含めるときの、シートの読み上げ名（指定すると見出しは読み上げ名に使わない） */
+  label?: string
 }
 
 /** The native modal dialog traps focus and keeps the underlying page inert. */
-export function BottomSheet({ title, description, children, onDismiss, dismissible = true, initialFocusRef, closeLabel = '入力を閉じる' }: Props) {
+export function BottomSheet({ title, description, children, onDismiss, dismissible = true, initialFocusRef, closeLabel = '入力を閉じる', label }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -25,7 +27,9 @@ export function BottomSheet({ title, description, children, onDismiss, dismissib
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     element.showModal()
-    initialFocusRef?.current?.focus({ preventScroll: true })
+    // 開いた直後に右上の×へ焦点が移って赤い枠が出ないよう、入力欄の指定が無いときはシート自身に焦点を置く（Tabキーで動けば×の枠は出る）
+    if (initialFocusRef?.current) initialFocusRef.current.focus({ preventScroll: true })
+    else element.focus({ preventScroll: true })
 
     // iOS keeps the layout viewport behind the keyboard. Anchor the sheet to
     // the visible viewport, and leave its actions above the keyboard.
@@ -55,7 +59,7 @@ export function BottomSheet({ title, description, children, onDismiss, dismissib
     return x < box.left || x > box.right || y < box.top || y > box.bottom
   }
 
-  return <dialog ref={dialog} className="bottom-sheet" aria-modal="true" aria-labelledby={titleId}
+  return <dialog ref={dialog} tabIndex={-1} className="bottom-sheet" aria-modal="true" aria-label={label} aria-labelledby={label ? undefined : titleId}
     aria-describedby={description ? descriptionId : undefined}
     onCancel={(event) => { event.preventDefault(); if (dismissible) onDismiss() }}
     onPointerDown={(event) => { pointerStartedOutside.current = event.target === event.currentTarget && outside(event.clientX, event.clientY) }}

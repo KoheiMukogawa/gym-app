@@ -30,11 +30,12 @@ export function SongPicker({ onSelect, onClose }: { onSelect: (song: FavoriteSon
   }, [term, attempt])
 
   return <BottomSheet title="お気に入りの曲" closeLabel="閉じる" onDismiss={onClose} initialFocusRef={input}>
-    <div className="flex min-h-0 flex-1 flex-col gap-3 px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    {/* 結果が出ても、シートの高さと上端の位置が変わらないよう高さを固定する（キーボードで画面が狭いときだけ縮む） */}
+    <div className="flex h-[min(32rem,62dvh)] min-h-0 shrink flex-col gap-3 px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <input ref={input} type="search" aria-label="曲名かアーティスト名" placeholder="曲名かアーティスト名" value={term} maxLength={100}
         onChange={(e) => setTerm(e.target.value)} enterKeyHint="search" autoCapitalize="none"
         className="min-h-14 w-full rounded-xl border border-border bg-bg px-4 text-fg" />
-      <div className="min-h-48 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {error ? <div className="space-y-2">
           <p role="alert" className="text-sm text-accent">{error}</p>
           <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-14 text-sm text-accent">もう一度検索</button>

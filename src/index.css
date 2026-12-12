@@ -86,6 +86,13 @@ input, textarea, select {
   box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.2);
 }
 
+.bottom-sheet:focus { outline: none; }
+
+/* 再生中のジャケットを、レコードのようにゆっくり回す（動きを減らす設定の人には回さない） */
+@keyframes record-spin { to { transform: rotate(360deg); } }
+.record-spin { animation: record-spin 8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .record-spin { animation: none; } }
+
 .bottom-sheet[open] {
   display: flex;
   flex-direction: column;

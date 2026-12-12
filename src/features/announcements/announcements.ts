@@ -13,6 +13,13 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: 'favorite-song',
+    publishedAt: '2026-12-13T00:45:00+09:00',
+    title: 'お気に入りの曲を登録できます',
+    body: 'プロフィールから好きな曲を1曲選ぶと、ランキングで見られます。内訳の画面では30秒だけ聴けます。',
+    link: { to: '/profile', label: 'プロフィールを開く' },
+  },
+  {
     id: 'app-name',
     publishedAt: '2026-11-07T00:24:00+09:00',
     title: 'アプリの名前がBARBELL CLUBになりました',

@@ -118,3 +118,17 @@ it('shows the favorite song under the name, only for people who set one', async 
   expect(withSong).toHaveTextContent('エミネム')
   expect(without).not.toHaveTextContent('♪')
 })
+
+it('invites only the signed-in person to add a song, and only while they have none', async () => {
+  show([member('me', '自分'), member('a', '他人')])
+  await screen.findByRole('list')
+  const rows = within(screen.getByRole('list')).getAllByRole('listitem')
+  expect(rows.filter((r) => r.textContent?.includes('＋ お気に入りの音楽を追加')).map((r) => r.textContent)).toEqual([expect.stringContaining('自分')])
+})
+
+it('does not invite someone who already has a song', async () => {
+  const song = { id: 1, title: 'Lose Yourself', artist: 'エミネム', artwork: 'https://is1-ssl.mzstatic.com/a/100x100bb.jpg' }
+  show([member('me', '自分', { song })])
+  await screen.findByRole('list')
+  expect(screen.queryByText('＋ お気に入りの音楽を追加')).toBeNull()
+})
