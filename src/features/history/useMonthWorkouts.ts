@@ -43,10 +43,14 @@ function load(userId: string, year: number, month: number, force = false): Promi
   return task
 }
 
-/** Drops cached months so the next read refetches (after a workout is saved or edited). */
+// 表示中の画面。保存が画面を離れた後に終わったとき（履歴の編集から戻るスワイプなど）に読み直す
+const listeners = new Set<() => void>()
+
+/** Drops cached months so the next read refetches (after a workout is saved or edited). Open screens refetch now. */
 export function invalidateMonthWorkouts() {
   cache.clear()
   removeCache((name) => name.startsWith('month:'))
+  for (const listener of listeners) listener()
 }
 
 /**
@@ -81,6 +85,17 @@ export function useMonthWorkouts(userId: string | null, year: number, month: num
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [userId, key, year, month, attempt])
+
+  // 保存されたら、出している内容は残したまま読み直す
+  useEffect(() => {
+    if (!userId) return
+    let active = true
+    const refresh = () => {
+      load(userId, year, month, true).then((data) => { if (active) setItems(data) }).catch(() => {})
+    }
+    listeners.add(refresh)
+    return () => { active = false; listeners.delete(refresh) }
+  }, [userId, year, month])
 
   const retry = useCallback(() => setAttempt((n) => n + 1), [])
   return { items, loading, error, retry }

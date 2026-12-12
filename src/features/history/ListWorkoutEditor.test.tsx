@@ -26,12 +26,12 @@ const SET = { id: 's1', workout_id: 'w1', exercise_id: 'bench', set_index: 1, we
 const WORKOUT = { id: 'w1', user_id: 'u1', performed_at: '2020-01-02T12:00:00Z', workout_sets: [SET] }
 
 function setup(path = '/history/w1') {
-  render(<MemoryRouter initialEntries={[path]}><ToastProvider><Routes>
+  const view = render(<MemoryRouter initialEntries={[path]}><ToastProvider><Routes>
     <Route path="/history/new" element={<WorkoutEditorPage />} />
     <Route path="/history/:workoutId" element={<WorkoutEditorPage />} />
     <Route path="/history" element={<div>履歴に戻りました</div>} />
   </Routes></ToastProvider></MemoryRouter>)
-  return userEvent.setup()
+  return Object.assign(userEvent.setup(), { unmount: view.unmount })
 }
 
 beforeEach(() => {
@@ -60,6 +60,27 @@ describe('WorkoutEditorPage in list input mode', () => {
     expect(await screen.findByText('履歴に戻りました')).toBeInTheDocument()
     expect(api.saveEditableSet).toHaveBeenCalledTimes(1)
     expect(api.saveEditableSet).toHaveBeenCalledWith('w1', expect.objectContaining({ id: 's1', weight_kg: 82.5, reps: 8, set_index: 1 }), 0)
+  })
+
+  it('saves the edited rows when the screen is left without pressing back (swipe back, tab change)', async () => {
+    const user = setup()
+    const weight = await screen.findByLabelText('1セット目の重さ')
+    await user.clear(weight)
+    await user.type(weight, '85')
+    user.unmount()
+    await waitFor(() => expect(api.saveEditableSet).toHaveBeenCalledWith('w1', expect.objectContaining({ id: 's1', weight_kg: 85, reps: 8 }), 0))
+    expect(api.saveEditableSet).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not save again after the back button already saved', async () => {
+    const user = setup()
+    const weight = await screen.findByLabelText('1セット目の重さ')
+    await user.clear(weight)
+    await user.type(weight, '82.5')
+    await user.click(screen.getByRole('button', { name: '保存して履歴に戻る' }))
+    await screen.findByText('履歴に戻りました')
+    user.unmount()
+    expect(api.saveEditableSet).toHaveBeenCalledTimes(1)
   })
 
   it('saves the finished row when the next set is added', async () => {

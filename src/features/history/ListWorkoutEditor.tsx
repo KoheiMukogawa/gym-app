@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../../components/ui/Toast'
 import { bodyweightOn, type BodyweightLog } from '../../lib/bodyweight'
@@ -13,6 +13,7 @@ import { isIncompleteRow, newRow, planListSave, rowsFromSets, withDefaultRows, t
 import type { LoggedSet } from '../workout-log/logReducer'
 import { deleteWorkoutIfEmpty } from '../workout-log/queries'
 import { convertWeightText, useWeightUnit, type WeightUnit } from '../workout-log/weightUnit'
+import { invalidateMonthWorkouts } from './useMonthWorkouts'
 import { createDatedWorkout, findWorkoutOnDate, removeWorkout, removeWorkoutSet, saveEditableSet } from './editorQueries'
 
 type Props = {
@@ -36,7 +37,8 @@ function toLogged(set: WorkoutSet): LoggedSet {
 
 /**
  * 履歴の編集（HIS-02・HIS-03）の一覧入力。記録画面の一覧入力（REC-05）と同じ表で、その日の種目をカードで並べる。
- * 打ち終えたセットは次の行を足すときに保存し、残りは「完了」で保存して履歴に戻る。
+ * 打ち終えたセットは次の行を足すときに保存し、残りは左上の「‹」で保存して履歴に戻る。
+ * 横にスワイプして戻るときや下のタブで別の画面へ移るときも、画面を離れる時点で同じく保存する。
  */
 export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initialSets, exercises, bodyweightLogs, onCreateExercise, onSaved }: Props) {
   const navigate = useNavigate()
@@ -53,6 +55,11 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
   const [busy, setBusy] = useState(false)
   const [picking, setPicking] = useState(!workoutId)
   const [managingGroup, setManagingGroup] = useState<MuscleGroup | null>(null)
+  // 画面を離れるときの保存に使う（離れた後は画面の状態が更新されないので、保存中に決まったIDは ref で持つ）
+  const savedIdRef = useRef(workoutId)
+  const inflight = useRef<Promise<unknown> | null>(null)
+  const leaveSave = useRef<() => Promise<void>>(async () => {})
+  const skipLeaveSave = useRef(false)
 
   const names = Object.fromEntries(exercises.map((e) => [e.id, exerciseLabel(e)]))
   const isBodyweight = (id: string) => exercises.some((e) => e.id === id && e.is_bodyweight)
@@ -74,10 +81,11 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
 
   /** この日の記録のIDを返す。まだ無ければ、その日の記録に足すか新しく作る（1日の記録は1件） */
   async function ensureWorkout(): Promise<string> {
-    if (savedId) return savedId
+    if (savedIdRef.current) return savedIdRef.current
     // 同じ日の記録がほかの画面で作られていたら、その記録に足す（そのセットは行に無いので、消さないよう読み込まない）
     const id = await findWorkoutOnDate(userId, date) ?? newWorkoutId
     if (id === newWorkoutId) await createDatedWorkout(userId, id, date)
+    savedIdRef.current = id
     setSavedId(id)
     return id
   }
@@ -99,8 +107,8 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
     }
     if (!plan.upserts.length && !plan.deletes.length) return true
     try {
-      if (savedId) for (const setId of plan.deletes) await removeWorkoutSet(savedId, setId)
-      let wid = savedId
+      if (savedIdRef.current) for (const setId of plan.deletes) await removeWorkoutSet(savedIdRef.current, setId)
+      let wid = savedIdRef.current
       if (plan.upserts.length) {
         wid = await ensureWorkout()
         for (const set of plan.upserts) await saveEditableSet(wid, { ...set, note: set.note ?? null }, minWeightFor(id))
@@ -121,7 +129,9 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
   async function run<T>(task: () => Promise<T>): Promise<T | undefined> {
     if (busy) return undefined
     setBusy(true)
-    try { return await task() }
+    const running = task()
+    inflight.current = running
+    try { return await running }
     finally { setBusy(false) }
   }
 
@@ -165,9 +175,27 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
       // 行をすべて消したら、空になった記録も消す（履歴に「0セット」の日を残さない）
       const left = order.reduce((n, id) => n + planFor(id).sets.length, 0)
       if (savedId && left === 0 && await deleteWorkoutIfEmpty(savedId).catch(() => false)) show('記録を削除しました')
+      skipLeaveSave.current = true
       navigate('/history?date=' + date)
     })
   }
+
+  /** 画面を離れるとき（スワイプで戻る・タブで移る）。確認は出せないので、片方だけの行は保存せずに捨てる */
+  async function saveOnLeave() {
+    await inflight.current?.catch(() => {})
+    const changed = order.some((id) => {
+      const plan = planFor(id)
+      return plan.upserts.length > 0 || plan.deletes.length > 0
+    })
+    if (!changed) return
+    for (const id of order) if (!(await saveExercise(id, true))) return
+    const left = order.reduce((n, id) => n + planFor(id).sets.length, 0)
+    const id = savedIdRef.current
+    if (id && left === 0 && await deleteWorkoutIfEmpty(id).catch(() => false)) show('記録を削除しました')
+    invalidateMonthWorkouts()
+  }
+  leaveSave.current = saveOnLeave
+  useEffect(() => () => { if (!skipLeaveSave.current) void leaveSave.current() }, [])
 
   function removeAll() {
     if (!savedId || !window.confirm('この日のトレーニング記録を削除しますか？')) return
@@ -175,6 +203,7 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
       try {
         await removeWorkout(userId, savedId)
         onSaved(savedId)
+        skipLeaveSave.current = true
         navigate('/history?date=' + date)
       } catch (e) { show(toMessage(e)) }
     })
@@ -231,7 +260,7 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
           </div>
         </article>
       })}
-      {order.length > 0 && <p className="text-center text-xs text-muted">セットは左にスワイプで削除。左上の「‹」で保存します</p>}
+      {order.length > 0 && <p className="text-center text-xs text-muted">セットは左にスワイプで削除。戻ると保存されます</p>}
     </section>
     {savedId && <button type="button" disabled={busy} className="mx-4 mt-6 min-h-14 w-[calc(100%-2rem)] text-sm text-accent" onClick={removeAll}>この記録を削除</button>}
     <AddFab label="種目を追加" disabled={busy} onClick={() => setPicking(true)} aboveNavigation />
