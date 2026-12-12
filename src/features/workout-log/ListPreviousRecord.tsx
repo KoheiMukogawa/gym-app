@@ -49,7 +49,7 @@ export function ListPreviousRecord({ exerciseId, previous, isBodyweight, unit, o
         <ol className="min-w-0 flex-1 space-y-0.5 text-sm text-muted tabular-nums">
           {workout.sets.map((set) => <li key={set.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2">
             <span>{set.set_index}</span>
-            <span className="break-words">{load(set.weight_kg)} × {set.reps} 回{set.note && <span className="ml-2 text-xs">{set.note}</span>}</span>
+            <span className="break-words">{load(set.weight_kg)} × {set.reps} 回{set.note && <span className="ml-2 whitespace-pre-wrap text-xs">{set.note}</span>}</span>
           </li>)}
         </ol>
         <button type="button" data-button-key="copy-previous" aria-label="前回の記録を写す" disabled={disabled} onClick={onCopy}

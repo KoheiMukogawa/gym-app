@@ -51,7 +51,7 @@ export function TodaySummary({ sets, status = {}, exerciseNames, bodyweightIds, 
                   <span className="whitespace-nowrap text-right text-base font-semibold min-[360px]:text-lg">{s.reps}<span className="text-sm font-normal text-muted"> 回</span></span>
                   <span className="whitespace-nowrap text-right text-xs min-[360px]:text-sm">{rm ? `${rm.value}kg` : '—'}</span>
                 </div>
-                {s.note && <p className="-mt-1 pb-1 text-center text-xs text-muted">{s.note}</p>}
+                {s.note && <p className="-mt-1 whitespace-pre-wrap break-words pb-1 text-center text-xs text-muted">{s.note}</p>}
                 {status[s.id] === 'queued' && <p className="-mt-1 pb-1 text-right text-xs text-muted">未送信</p>}
                 {status[s.id] === 'failed' && <p className="-mt-1 pb-1 text-right text-xs text-accent">未保存</p>}
               </div>

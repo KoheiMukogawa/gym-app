@@ -41,6 +41,13 @@ function Field({ label, value, onChange, inputMode, placeholder, invalid, disabl
   placeholder: string; invalid: boolean; disabled: boolean; wide?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
+  // メモは改行できる欄にする（Enterで改行、文字が増えたら高さも増える）
+  if (wide) return <span className="relative block min-w-0">
+    <textarea aria-label={label} value={value} disabled={disabled} placeholder={placeholder} rows={1}
+      onChange={(e) => onChange(e.target.value)}
+      ref={(el) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` } }}
+      className="block min-h-9 w-full min-w-0 resize-none overflow-hidden border-0 border-b border-muted/60 bg-transparent px-1 py-1.5 text-left leading-6 text-fg placeholder:text-muted/60 focus:border-accent focus:outline-none" />
+  </span>
   return <span className="relative block min-w-0">
     <input ref={input} aria-label={label} value={value} disabled={disabled} inputMode={inputMode} placeholder={placeholder}
       aria-invalid={invalid || undefined} onChange={(e) => onChange(e.target.value)}

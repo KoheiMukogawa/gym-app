@@ -132,7 +132,7 @@ describe('LogPage list input', () => {
     await user.click(await screen.findByRole('button', { name: '2セット目の重さを上の行から写す' }))
     expect(screen.getByLabelText('2セット目の重さ')).toHaveValue('100')
     await user.type(screen.getByLabelText('2セット目の回数'), '3')
-    await user.type(screen.getByLabelText('2セット目のメモ'), '補助あり')
+    await user.type(screen.getByLabelText('2セット目のメモ'), '補助あり{Enter}2回だけ')
     await user.click(screen.getByRole('button', { name: 'セットを追加' }))
     await waitFor(() => expect(saveEditableSet).toHaveBeenCalledTimes(2))
     expect(await screen.findByLabelText('3セット目の重さ')).toHaveValue('')
@@ -142,7 +142,7 @@ describe('LogPage list input', () => {
     expect(saveEditableSet).toHaveBeenCalledTimes(2)
     // The untouched third row is empty, so it is not saved.
     expect(saveEditableSet.mock.calls.map(([wid, set]) => [wid, set.set_index, set.weight_kg, set.reps, set.note ?? null]))
-      .toEqual([['w1', 1, 100, 5, null], ['w1', 2, 100, 3, '補助あり']])
+      .toEqual([['w1', 1, 100, 5, null], ['w1', 2, 100, 3, '補助あり\n2回だけ']])
     expect(await screen.findByRole('region', { name: '今日の記録' })).toHaveTextContent('補助あり')
     expect(screen.queryByText('合計セット数')).toBeNull()
     // Sets are deleted by swiping, as on the dial screen (the hidden delete button behind the row).
