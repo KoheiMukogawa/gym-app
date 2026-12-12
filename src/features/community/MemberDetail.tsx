@@ -79,8 +79,9 @@ export function MemberDetail({ member, onClose, onBlocked, showHistory = false }
     </section>
   </BottomSheet>
 
+  // 通報・ブロックのボタンが高さ56pxで文字が中央にあり余白が足されて見えるので、下は端末の安全領域だけ空ける
   return <BottomSheet title={title} closeLabel="閉じる" onDismiss={onClose}>
-    <section className={body} aria-label={`${member.display_name}の記録`}>
+    <section className="space-y-4 overflow-y-auto px-5 pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-label={`${member.display_name}の記録`}>
       {showHistory && member.bio && <p className="break-words text-sm text-muted">{member.bio}</p>}
       {lifts.map((lift) => {
         const points = member.points.filter((point) => point.lift === lift.key)
