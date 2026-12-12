@@ -1,3 +1,4 @@
+import { IS_DEMO } from '../../lib/demoMode'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { findPrefill, weightStep } from '../../lib/calc'
@@ -746,20 +747,27 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
   // 一覧入力の記録入力（REC-05）と、記録があるときの種目を選択（REC-04）に入ったら履歴を1つ積み、
   // 横にスワイプして戻る操作でホームではなく今日の記録（REC-03）に戻す
   const editEntryPushed = useRef(false)
+  // 積んだ履歴が実際に現在の位置になったか（積んだ直後はまだ前の位置のままなので、戻る操作と見分けるために使う）
+  const editEntryActive = useRef(false)
   const onLog = location.pathname === '/log'
+  const recEdit = !!(location.state as { recEdit?: boolean } | null)?.recEdit
   const underToday = mode === 'list' && (!picking || (listChoosing && (state.sets.length > 0 || heldCount > 0)))
-  const backedFromEdit = editEntryPushed.current && onLog && underToday && !(location.state as { recEdit?: boolean } | null)?.recEdit
   useEffect(() => {
-    if (mode !== 'list' || !onLog) return
+    // 紹介ページの見本（/demo）には戻る操作が無く、見本の画面切り替えと履歴が食い違うので使わない
+    if (IS_DEMO || mode !== 'list' || !onLog) return
+    if (recEdit) editEntryActive.current = true
     if (underToday && !editEntryPushed.current) {
       editEntryPushed.current = true
       navigate('/log', { state: { recEdit: true } })
     } else if (!underToday && editEntryPushed.current) {
       // 画面内の操作でREC-03などに移ったときは、積んだ履歴を戻す
       editEntryPushed.current = false
+      editEntryActive.current = false
       navigate(-1)
-    } else if (backedFromEdit) {
+    } else if (underToday && editEntryActive.current && !recEdit) {
+      // 横にスワイプして戻った
       editEntryPushed.current = false
+      editEntryActive.current = false
       void leaveList().then((left) => {
         if (left) { setChoosingExercise(false); setManagingGroup(null); setPicking(true) }
         else { editEntryPushed.current = true; navigate('/log', { state: { recEdit: true } }) }
@@ -767,7 +775,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     }
     // leaveList はそのときの入力を読むので、状態が変わるたびに作り直されるものを依存に入れない
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, onLog, underToday, backedFromEdit])
+  }, [mode, onLog, underToday, recEdit])
 
   /** 次のセットの行を足す。打ち終えたセットはこの時点で保存し、今日の記録に反映する */
   async function addListRow() {

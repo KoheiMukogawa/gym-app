@@ -151,6 +151,7 @@ describe('LogPage list input', () => {
     await user.click(await screen.findByRole('button', { name: '種目を追加' }))
     await screen.findByRole('heading', { name: '種目を選択' })
     await waitFor(() => expect(route.state).toEqual({ recEdit: true }))
+    view.rerender(<ToastProvider><LogPage /></ToastProvider>)
     // Swiping back removes the state while staying on /log.
     route.state = null
     view.rerender(<ToastProvider><LogPage /></ToastProvider>)
