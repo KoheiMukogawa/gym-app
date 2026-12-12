@@ -37,7 +37,7 @@ describe('MemberDetail', () => {
     const onSongChange = vi.fn()
     const user = userEvent.setup()
     render(<MemberDetail member={member('me', '自分')} onClose={vi.fn()} onSongChange={onSongChange} />)
-    await user.click(screen.getByRole('button', { name: '＋ お気に入りの音楽を追加' }))
+    await user.click(screen.getByRole('button', { name: '＋ お気に入りのジムソングを追加' }))
     await user.type(screen.getByLabelText('曲名かアーティスト名'), 'stan')
     await user.click(await screen.findByRole('button', { name: /Stan/ }))
     await vi.waitFor(() => expect(onSongChange).toHaveBeenCalledWith(song))
@@ -46,11 +46,11 @@ describe('MemberDetail', () => {
 
   it('keeps the add button out of other people\'s sheets and the landing demo', () => {
     const { unmount } = render(<MemberDetail member={member('a', '太郎')} onClose={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: '＋ お気に入りの音楽を追加' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '＋ お気に入りのジムソングを追加' })).toBeNull()
     unmount()
     demo.value = true
     render(<MemberDetail member={member('me', '自分')} onClose={vi.fn()} />)
-    expect(screen.queryByRole('button', { name: '＋ お気に入りの音楽を追加' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '＋ お気に入りのジムソングを追加' })).toBeNull()
   })
 
   it('shows the favorite song as a play row under the name, and nothing for people without one', () => {
@@ -58,11 +58,11 @@ describe('MemberDetail', () => {
     const { unmount } = render(<MemberDetail member={{ ...member('a', '太郎'), song }} onClose={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Lose Yourselfを30秒再生' })).toHaveTextContent('Lose Yourself - エミネム')
     expect(screen.getByRole('link', { name: 'Apple Musicで開く' })).toHaveAttribute('href', 'https://music.apple.com/jp/song/1')
-    expect(screen.getByRole('button', { name: '曲のジャケットを表示' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'ジムソングのジャケットを表示' })).toBeInTheDocument()
     unmount()
     render(<MemberDetail member={member('b', '次郎')} onClose={vi.fn()} />)
     expect(screen.queryByRole('button', { name: /30秒再生/ })).toBeNull()
-    expect(screen.queryByRole('button', { name: '曲のジャケットを表示' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'ジムソングのジャケットを表示' })).toBeNull()
   })
 
   it('offers report and block for other people, but not for oneself or in the landing demo', () => {

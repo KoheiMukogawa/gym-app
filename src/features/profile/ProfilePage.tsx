@@ -71,12 +71,12 @@ export function ProfilePage() {
         <p className="px-1 text-xs leading-relaxed text-muted">参加中は名前・アイコン・BIG3をログイン中の利用者に公開します。DOTSはスコアから体重を推定できる場合があります。</p>
       </section>
     </form>
-    <section aria-labelledby="favorite-song-heading" className="space-y-1.5"><h2 id="favorite-song-heading" className={label}>お気に入りの曲</h2>
+    <section aria-labelledby="favorite-song-heading" className="space-y-1.5"><h2 id="favorite-song-heading" className={label}>お気に入りのジムソング</h2>
       <div className="rounded-2xl border border-border bg-surface px-4">
         {song?<div className="flex min-h-16 items-center gap-3"><img src={artworkAt(song.artwork,200)} alt="" width={44} height={44} className="h-11 w-11 shrink-0 rounded-lg bg-border"/><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{song.title}</p><p className="truncate text-xs text-muted">{song.artist}</p></div>
-          <button type="button" disabled={songBusy} onClick={()=>{setSongError(null);setPickingSong(true)}} aria-label="曲を変更" className="min-h-11 px-2 text-sm text-accent disabled:opacity-50">変更</button>
+          <button type="button" disabled={songBusy} onClick={()=>{setSongError(null);setPickingSong(true)}} aria-label="ジムソングを変更" className="min-h-11 px-2 text-sm text-accent disabled:opacity-50">変更</button>
           <button type="button" disabled={songBusy} onClick={()=>void changeSong(null)} aria-label="外す" className="min-h-11 px-2 text-sm text-muted disabled:opacity-50">外す</button></div>
-        :<button type="button" disabled={songBusy} onClick={()=>{setSongError(null);setPickingSong(true)}} aria-label="曲を選ぶ" className="flex min-h-14 w-full items-center justify-between text-left text-sm disabled:opacity-50"><span>曲を選ぶ<span className="block text-xs text-muted">ランキングに参加していると、ほかの利用者にも表示されます</span></span><span aria-hidden="true" className="text-lg text-muted">＋</span></button>}
+        :<button type="button" disabled={songBusy} onClick={()=>{setSongError(null);setPickingSong(true)}} aria-label="ジムソングを選ぶ" className="flex min-h-14 w-full items-center justify-between text-left text-sm disabled:opacity-50"><span>ジムソングを選ぶ<span className="block text-xs text-muted">ランキングに参加していると、ほかの利用者にも表示されます</span></span><span aria-hidden="true" className="text-lg text-muted">＋</span></button>}
       </div>
       {songError&&<p role="alert" className="text-sm text-accent">{songError}</p>}
       {pickingSong&&<SongPicker onClose={()=>setPickingSong(false)} onSelect={next=>{setPickingSong(false);void changeSong(next)}}/>}

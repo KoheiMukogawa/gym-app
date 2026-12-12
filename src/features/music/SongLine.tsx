@@ -8,5 +8,5 @@ export function SongLine({ song }: { song: FavoriteSong | null | undefined }) {
 
 /** 自分の行に、曲をまだ登録していないときだけ出す案内（曲名が入る位置に同じ大きさで）。押せるのは内訳画面の中。 */
 export function AddSongHint() {
-  return <span className="block truncate text-xs text-muted">＋ お気に入りの音楽を追加</span>
+  return <span className="block truncate text-xs text-muted">＋ お気に入りのジムソングを追加</span>
 }

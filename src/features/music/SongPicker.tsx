@@ -29,7 +29,7 @@ export function SongPicker({ onSelect, onClose }: { onSelect: (song: FavoriteSon
     return () => { active = false; clearTimeout(timer) }
   }, [term, attempt])
 
-  return <BottomSheet title="お気に入りの曲" closeLabel="閉じる" onDismiss={onClose} initialFocusRef={input}>
+  return <BottomSheet title="お気に入りのジムソング" closeLabel="閉じる" onDismiss={onClose} initialFocusRef={input}>
     {/* 結果が出ても、シートの高さと上端の位置が変わらないよう高さを固定する（キーボードで画面が狭いときだけ縮む） */}
     <div className="flex h-[min(32rem,62dvh)] min-h-0 shrink flex-col gap-3 px-5 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <input ref={input} type="search" aria-label="曲名かアーティスト名" placeholder="曲名かアーティスト名" value={term} maxLength={100}
@@ -41,7 +41,7 @@ export function SongPicker({ onSelect, onClose }: { onSelect: (song: FavoriteSon
           <button type="button" onClick={() => setAttempt((n) => n + 1)} className="min-h-14 text-sm text-accent">もう一度検索</button>
         </div>
           : loading ? <Spinner />
-            : songs === null ? <p className="py-6 text-center text-sm text-muted">聴きたい曲を探して選んでください</p>
+            : songs === null ? <p className="py-6 text-center text-sm text-muted">聴きたいジムソングを探して選んでください</p>
               : songs.length === 0 ? <p className="py-6 text-center text-sm text-muted">見つかりませんでした</p>
                 : <ul className="divide-y divide-border">{songs.map((song) => <li key={song.id}>
                   <button type="button" onClick={() => onSelect(song)} className="flex min-h-16 w-full items-center gap-3 py-2 text-left active:bg-border">

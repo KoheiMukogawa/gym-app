@@ -11,7 +11,7 @@ function reducedMotion() {
 }
 
 /**
- * アイコンと、お気に入りの曲のジャケット（円形）が表裏になった丸い表示。
+ * アイコンと、お気に入りのジムソングのジャケット（円形）が表裏になった丸い表示。
  * 曲があるときだけ、時間がたつとゆっくり回って入れ替わり、押しても回る。曲が無いときは今までのアイコンのまま。
  * 「動きを減らす」設定の人は自動では回らない。ランキングの一覧では使わない（人数が多いと見にくいため。内訳画面だけ）。
  */
@@ -56,7 +56,7 @@ export function FlipAvatar({ icon, name, song, size = 64, playing = false }: {
     </span>
   </span>
 
-  return <button type="button" aria-label={showCover ? 'アイコンを表示' : '曲のジャケットを表示'} aria-pressed={showCover} disabled={playing}
+  return <button type="button" aria-label={showCover ? 'アイコンを表示' : 'ジムソングのジャケットを表示'} aria-pressed={showCover} disabled={playing}
     onClick={() => { clearTimeout(timer.current); setFlipped((f) => !f) }}
     className="inline-block shrink-0 rounded-full active:opacity-80" style={{ ...box, perspective: 600 }}>{disc}</button>
 }

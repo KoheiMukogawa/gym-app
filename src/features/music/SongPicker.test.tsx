@@ -20,7 +20,7 @@ describe('SongPicker', () => {
     const onSelect = vi.fn()
     const user = userEvent.setup()
     render(<SongPicker onSelect={onSelect} onClose={vi.fn()} />)
-    expect(screen.getByText('聴きたい曲を探して選んでください')).toBeInTheDocument()
+    expect(screen.getByText('聴きたいジムソングを探して選んでください')).toBeInTheDocument()
     await user.type(screen.getByLabelText('曲名かアーティスト名'), 'エミネム')
     await user.click(await screen.findByRole('button', { name: /Lose Yourself/ }))
     expect(search).toHaveBeenLastCalledWith('エミネム')

@@ -1,7 +1,7 @@
 import { InputError, TimeoutError } from '../../lib/errors'
 import { supabase } from '../../lib/supabase'
 
-/** ランキングやプロフィールに出す、お気に入りの曲（iTunesの曲の情報）。保存するのはこの4つだけ。 */
+/** ランキングやプロフィールに出す、お気に入りのジムソング（iTunesの曲の情報）。保存するのはこの4つだけ。 */
 export type FavoriteSong = { id: number; title: string; artist: string; artwork: string }
 
 // DBの制約（community_profiles_song_check）と同じ。Appleの画像のホストだけを使う

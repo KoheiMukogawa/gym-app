@@ -38,7 +38,7 @@ describe('FlipAvatar', () => {
   it('turns when pressed', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { container } = render(<FlipAvatar icon="muscle" name="太郎" song={SONG} />)
-    await user.click(screen.getByRole('button', { name: '曲のジャケットを表示' }))
+    await user.click(screen.getByRole('button', { name: 'ジムソングのジャケットを表示' }))
     expect(flipped(container)).toBe('true')
     await user.click(screen.getByRole('button', { name: 'アイコンを表示' }))
     expect(flipped(container)).toBe('false')

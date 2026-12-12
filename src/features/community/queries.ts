@@ -8,7 +8,7 @@ export type Community = { id: string; name: string; owner_id: string; invite_cod
 export type RankMetric = 'total' | 'growth' | 'dots'
 export type CommunityProfile = { global_ranking?: boolean; dots_opt_in?: boolean; dots_formula?: DotsFormula | null; user_id: string; display_name: string; icon: string; bio: string; song_id?: number | null; song_title?: string | null; song_artist?: string | null; song_artwork?: string | null }
 export type Member = CommunityProfile & {
-  /** ランキングの関数が返す、お気に入りの曲（無ければ null。古い応答では無い） */
+  /** ランキングの関数が返す、お気に入りのジムソング（無ければ null。古い応答では無い） */
   song?: FavoriteSong | null
   total: number | null; growth: number | null; dots: number | null; dots_opt_in: boolean
   lifts: Record<'squat' | 'bench' | 'deadlift', number | null>
