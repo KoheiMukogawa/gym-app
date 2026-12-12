@@ -43,6 +43,9 @@ describe('iTunes calls', () => {
     expect(url.searchParams.get('term')).toBe('エミネム')
     expect(url.searchParams.get('country')).toBe('JP')
     expect(url.searchParams.get('limit')).toBe('10')
+    // media=music を付けると、iPhoneではミュージックアプリへ転送されて通信が失敗する
+    expect(url.searchParams.has('media')).toBe(false)
+    expect(url.searchParams.get('entity')).toBe('song')
   })
 
   it('looks up a preview once per song and only accepts https', async () => {

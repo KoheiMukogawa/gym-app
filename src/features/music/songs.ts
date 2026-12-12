@@ -48,7 +48,8 @@ async function getJson(url: string): Promise<unknown> {
 export async function searchSongs(term: string): Promise<FavoriteSong[]> {
   const query = term.trim()
   if (!query) return []
-  const params = new URLSearchParams({ term: query, media: 'music', entity: 'song', country: 'JP', lang: 'ja_jp', limit: String(RESULT_LIMIT) })
+  // media=music は付けない。iPhoneからの検索に限って、Apple がミュージックアプリを開く musics:// へ転送し、通信が失敗するため（entity=song だけで曲だけが返る）
+  const params = new URLSearchParams({ term: query, entity: 'song', country: 'JP', lang: 'ja_jp', limit: String(RESULT_LIMIT) })
   return parseSongs(await getJson(`${SEARCH}?${params}`))
 }
 
