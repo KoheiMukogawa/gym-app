@@ -77,8 +77,8 @@ export function RankingParticipation({ mode, global = false, onJoined, children 
       {dismissed !== mode && !editing && <div className="absolute inset-0 flex items-center justify-center bg-bg/40 p-3">
         <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-4 shadow-lg">
           <h2 className="font-semibold">{mode === 'dots' ? '体重を考慮して、強さを比べよう' : 'あなたの記録をランキングへ'}</h2>
-          <p className="mt-2 text-sm text-muted">{mode === 'dots' ? '係数を選んで、DOTSランキングに参加できます。' : 'BIG3の記録を公開して、その場で参加できます。'}</p>
-          <Button className="mt-3 w-full" onClick={() => { setEditing(true); setError(null) }}>{mode === 'dots' ? '係数を選んで参加する' : '公開して参加する'}</Button>
+          <p className="mt-2 text-sm text-muted">{mode === 'dots' ? (mine?.dots_formula ? '登録した性別の係数で、DOTSランキングに参加できます。' : '係数を選んで、DOTSランキングに参加できます。') : 'BIG3の記録を公開して、その場で参加できます。'}</p>
+          <Button className="mt-3 w-full" onClick={() => { setEditing(true); setError(null) }}>{mode === 'dots' ? (mine?.dots_formula ? 'DOTSに参加する' : '係数を選んで参加する') : '公開して参加する'}</Button>
           <button type="button" className="min-h-14 w-full text-sm text-muted" onClick={() => { setDismissed(mode); setEditing(false) }}>あとで</button>
         </div>
       </div>}
@@ -91,8 +91,8 @@ export function RankingParticipation({ mode, global = false, onJoined, children 
       {(needsGlobal || !mine) && <label className="block text-sm">表示名<input required maxLength={30} disabled={busy} value={name} onChange={e => setName(e.target.value)} className="mt-2 min-h-14 w-full rounded-xl border border-border bg-bg px-3" /></label>}
       {needsDots && <>
         <p className="text-sm leading-relaxed">DOTSスコアとBIG3の数値を共有します。スコアとBIG3合計から体重が推定できるため、体重の公開にも同意することになります。</p>
-        <fieldset disabled={busy}><legend className="mb-2 text-sm">計算に使う係数</legend><div className="flex gap-2">{([['male', '男性用'], ['female', '女性用']] as const).map(([value, label]) => <label key={value} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl border border-border"><input type="radio" name="ranking-dots-formula" checked={formula === value} onChange={() => setFormula(value)} />{label}</label>)}</div></fieldset>
-        {!formula && <p className="text-xs text-muted">参加するには係数を選んでください。</p>}
+        {!mine?.dots_formula && <><fieldset disabled={busy}><legend className="mb-2 text-sm">計算に使う係数</legend><div className="flex gap-2">{([['male', '男性用'], ['female', '女性用']] as const).map(([value, label]) => <label key={value} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl border border-border"><input type="radio" name="ranking-dots-formula" checked={formula === value} onChange={() => setFormula(value)} />{label}</label>)}</div></fieldset>
+        {!formula && <p className="text-xs text-muted">参加するには係数を選んでください。</p>}</>}
         <Link to="/body" className="flex min-h-14 items-center text-sm text-accent">記録日の前後14日以内の体重を記録する</Link>
       </>}
       {error && <p role="alert" className="text-sm text-accent">{error}</p>}

@@ -49,9 +49,10 @@ describe('CAPTCHA on the auth forms', () => {
   it('sends the token with a sign-up', async () => {
     renderIn(<LoginPage signup />)
     await userEvent.type(screen.getByLabelText('名前'), '新人')
+    await userEvent.click(screen.getByRole('radio', { name: '男性' }))
     await fillCredentials()
     await userEvent.click(screen.getByRole('button', { name: 'アカウントを作成' }))
-    expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ options: expect.objectContaining({ captchaToken: 'tok-1' }) }))
+    expect(auth.signUp).toHaveBeenCalledWith(expect.objectContaining({ options: expect.objectContaining({ captchaToken: 'tok-1', data: expect.objectContaining({ dots_formula: 'male' }) }) }))
     expect(captcha.reset).toHaveBeenCalled()
   })
 
@@ -60,6 +61,7 @@ describe('CAPTCHA on the auth forms', () => {
     auth.signUp.mockResolvedValue({ data: { session: {}, user: { id: 'new-user' } }, error: null })
     renderIn(<LoginPage signup />)
     await userEvent.type(screen.getByLabelText('名前'), '新人')
+    await userEvent.click(screen.getByRole('radio', { name: '男性' }))
     await fillCredentials()
     await userEvent.click(screen.getByRole('button', { name: 'アカウントを作成' }))
     await vi.waitFor(() => expect(localStorage.getItem('glog:install-after-signup:new-user')).toBe('pending'))

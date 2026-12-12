@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 const { rpc, profile, refreshProfile } = vi.hoisted(() => ({ rpc: vi.fn(), profile: vi.fn(), refreshProfile: vi.fn() }))
@@ -34,10 +34,9 @@ it('requires a formula before opting in, then saves profile and DOTS settings', 
   renderPage()
   await userEvent.click(await screen.findByRole('checkbox', { name: 'DOTSランキングに参加する' }))
   expect(screen.getByRole('button', { name: 'プロフィールを保存' })).toBeDisabled()
-  expect(screen.getByText('保存するには係数を選んでください。')).toBeInTheDocument()
   expect(screen.getByText(/スコアから体重を推定できる場合/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('radio', { name: '女性用' }))
-  expect(screen.queryByText('保存するには係数を選んでください。')).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'プロフィールを保存' })).toBeEnabled()
   await userEvent.click(screen.getByRole('button', { name: 'プロフィールを保存' }))
   expect(await screen.findByRole('status')).toHaveTextContent('保存しました')
   expect(rpc.mock.calls.map((c) => c[0])).toEqual(['save_glog_profile', 'save_dots_settings'])
@@ -47,24 +46,25 @@ it('requires a formula before opting in, then saves profile and DOTS settings', 
 it('saves only the profile when the DOTS settings are unchanged', async () => {
   profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null })
   renderPage()
+  await userEvent.type(await screen.findByLabelText('ひとこと'), 'よろしく')
   await userEvent.click(await screen.findByRole('button', { name: 'プロフィールを保存' }))
   expect(await screen.findByRole('status')).toHaveTextContent('保存しました')
   expect(rpc.mock.calls.map((c) => c[0])).toEqual(['save_glog_profile'])
 })
 
-it('loads an existing choice and keeps the formula when opting out', async () => {
+it('does not ask for the sex again when it was chosen at signup, and keeps the formula when opting out', async () => {
   profile.mockResolvedValue({ ...base, dots_opt_in: true, dots_formula: 'male' })
   renderPage()
-  expect(await screen.findByRole('radio', { name: '男性用' })).toBeChecked()
-  await userEvent.click(screen.getByRole('checkbox', { name: 'DOTSランキングに参加する' }))
+  const toggle = await screen.findByRole('checkbox', { name: 'DOTSランキングに参加する' })
   expect(screen.queryByRole('radio', { name: '男性用' })).not.toBeInTheDocument()
+  await userEvent.click(toggle)
   await userEvent.click(screen.getByRole('button', { name: 'プロフィールを保存' }))
   await screen.findByRole('status')
   expect(rpc).toHaveBeenLastCalledWith('save_dots_settings', { p_opt_in: false, p_formula: 'male' })
 })
 
 it('keeps the error on screen when only the DOTS settings fail to save', async () => {
-  profile.mockResolvedValue({ ...base, dots_opt_in: true, dots_formula: 'male' })
+  profile.mockResolvedValue({ ...base, dots_opt_in: true, dots_formula: null })
   rpc.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { message: 'DOTSの係数を選んでください' } })
   renderPage()
   await userEvent.click(await screen.findByRole('radio', { name: '女性用' }))
@@ -83,10 +83,10 @@ it('groups profile, ranking and app settings into clear sections', async () => {
   profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null })
   renderPage()
   expect(await screen.findByRole('region', { name: 'プロフィール設定' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '基本情報' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: '公開とランキング' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: 'アプリ設定' })).toBeInTheDocument()
-  expect(screen.getByRole('heading', { name: 'アカウント' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'ランキング' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'お気に入りの曲' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: /記録の入れ方/ })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: '退会する' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '利用規約' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'プライバシーポリシー' })).not.toBeInTheDocument()
 })
@@ -94,7 +94,7 @@ it('groups profile, ranking and app settings into clear sections', async () => {
 it('does not duplicate app-wide support links', async () => {
   profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null })
   renderPage()
-  await screen.findByRole('heading', { name: '基本情報' })
+  await screen.findByRole('region', { name: 'プロフィール設定' })
   expect(screen.queryByRole('link', { name: /ご意見・不具合/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: '体組成を記録する →' })).not.toBeInTheDocument()
 })
@@ -180,4 +180,43 @@ it('shows a saved song and keeps it when the save fails', async () => {
   await userEvent.click(screen.getByRole('button', { name: '外す' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('プロフィールを保存してから登録してください')
   expect(screen.getByText('Lose Yourself')).toBeInTheDocument()
+})
+
+it('explains the difference between dial and list input in a popup', async () => {
+  profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null })
+  renderPage()
+  await userEvent.click(await screen.findByRole('button', { name: 'ダイヤルと一覧の違い' }))
+  const dialog = await screen.findByRole('dialog', { name: 'ダイヤルと一覧の違い' })
+  expect(within(dialog).getByRole('img', { name: 'ダイヤルの記録画面' })).toBeInTheDocument()
+  expect(within(dialog).getByRole('img', { name: '一覧の記録画面' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '閉じる' }))
+  expect(screen.queryByRole('dialog', { name: 'ダイヤルと一覧の違い' })).not.toBeInTheDocument()
+})
+
+it('keeps the save button off until something changes, and off again after saving', async () => {
+  profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null })
+  renderPage()
+  const save = await screen.findByRole('button', { name: 'プロフィールを保存' })
+  expect(save).toBeDisabled()
+  await userEvent.type(screen.getByLabelText('ひとこと'), 'よろしく')
+  expect(save).toBeEnabled()
+  await userEvent.clear(screen.getByLabelText('ひとこと'))
+  expect(save).toBeDisabled()
+  await userEvent.type(screen.getByLabelText('ひとこと'), 'よろしく')
+  await userEvent.click(save)
+  expect(await screen.findByRole('status')).toHaveTextContent('保存しました')
+  expect(save).toBeDisabled()
+})
+
+it('asks before leaving through a link while changes are unsaved', async () => {
+  profile.mockResolvedValue({ ...base, dots_opt_in: false, dots_formula: null })
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  render(<MemoryRouter><a href="/history">履歴へ</a><ProfilePage /></MemoryRouter>)
+  const link = await screen.findByRole('link', { name: '履歴へ' })
+  await userEvent.click(link)
+  expect(confirm).not.toHaveBeenCalled()
+  await userEvent.type(screen.getByLabelText('ひとこと'), 'よろしく')
+  await userEvent.click(link)
+  expect(confirm).toHaveBeenCalledWith('保存していない変更があります。保存せずに移動しますか？')
+  confirm.mockRestore()
 })
