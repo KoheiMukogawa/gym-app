@@ -102,7 +102,7 @@ export function HistoryPage() {
         className={`touch-pan-y select-none ${dragging || instant ? '' : 'transition-transform duration-150 ease-out'}`} style={{ transform: `translateX(${dragX}px)` }}
         aria-label="カレンダー（左右にスワイプで月を切り替え）">
       <MonthCalendar year={year} month={number} activeDates={items.map((item) => localDate(item.performed_at))}
-        selectedDate={selected} maxDate={localDate()} onSelect={(date) => setParams({ date }, { replace: true })} />
+        selectedDate={selected} maxDate={localDate()} todayDate={localDate()} onSelect={(date) => setParams({ date }, { replace: true })} />
       </div>
       </div>
       {selected ? <section className="flex flex-col gap-3">

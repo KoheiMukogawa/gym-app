@@ -13,9 +13,11 @@ type Props = {
   activeLabel?: string
   /** 月をめくっても高さが変わらないよう、いつも6週分のマスを描く（下に付いたシートの中で使うとき） */
   sixWeeks?: boolean
+  /** 今日の日付（YYYY-MM-DD）。渡すと、その日を白い枠で囲む */
+  todayDate?: string
 }
 
-export function MonthCalendar({ year, month, activeDates, selectedDate, onSelect, maxDate, compact = false, activeLabel = 'トレーニングあり', sixWeeks = false }: Props) {
+export function MonthCalendar({ year, month, activeDates, selectedDate, onSelect, maxDate, compact = false, activeLabel = 'トレーニングあり', sixWeeks = false, todayDate }: Props) {
   // ホームでは小さな丸いマスにする（トレーニングした日は塗りつぶし）
   const cell = compact ? 'aspect-square text-[11px] rounded-full' : 'aspect-square text-sm rounded-lg'
   const selectedRing = compact ? 'ring-1 ring-fg' : 'ring-2 ring-accent ring-offset-2 ring-offset-bg'
@@ -43,16 +45,17 @@ export function MonthCalendar({ year, month, activeDates, selectedDate, onSelect
           if (day === null) return <span key={`pad-${i}`} aria-hidden="true" className="aspect-square" />
           const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
           const isActive = active.has(key)
+          const todayMark = todayDate === key ? 'outline outline-2 -outline-offset-2 outline-white' : ''
           if (onSelect) return <button key={key} type="button"
             aria-label={`${month}月${day}日${isActive ? ` ${activeLabel}` : ''}`}
             aria-pressed={selectedDate === key} disabled={!!maxDate && key > maxDate}
             onClick={() => onSelect(key)}
-            className={`flex ${cell} items-center justify-center tabular-nums disabled:opacity-30 ${selectedDate === key ? selectedRing : ''} ${isActive ? 'bg-accent font-semibold text-white' : 'text-muted'}`}>{day}</button>
+            className={`flex ${cell} items-center justify-center tabular-nums disabled:opacity-30 ${todayMark} ${selectedDate === key ? selectedRing : ''} ${isActive ? 'bg-accent font-semibold text-white' : 'text-muted'}`}>{day}</button>
           return (
             <span
               key={key}
               aria-label={isActive ? `${month}月${day}日 ${activeLabel}` : undefined}
-              className={`flex ${cell} items-center justify-center tabular-nums ${
+              className={`flex ${cell} items-center justify-center tabular-nums ${todayMark} ${
                 isActive ? 'bg-accent font-semibold text-white' : 'text-muted'
               }`}
             >
