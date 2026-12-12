@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { findPrefill, weightStep } from '../../lib/calc'
 import { localDate, validateSet } from '../../lib/dates'
 import { isNetworkError, isOffline, TimeoutError, toMessage } from '../../lib/errors'
@@ -113,6 +113,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
   const { mode, chosen, setMode } = useLogInputMode(userId)
   const [unit, setUnit] = useWeightUnit(userId)
   const navigate = useNavigate()
+  const location = useLocation()
   const { show } = useToast()
 
   // マウントごとに1回だけ読む。モジュールスコープに置くと、終了後に開き直した際に
@@ -741,6 +742,30 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     setListRowsState(null)
     return true
   }
+
+  // 一覧入力の記録入力（REC-05）に入ったら履歴を1つ積み、横にスワイプして戻る操作でホームではなく今日の記録（REC-03）に戻す
+  const editEntryPushed = useRef(false)
+  const onLog = location.pathname === '/log'
+  const backedFromEdit = editEntryPushed.current && onLog && !picking && !(location.state as { recEdit?: boolean } | null)?.recEdit
+  useEffect(() => {
+    if (mode !== 'list' || !onLog) return
+    if (!picking && !editEntryPushed.current) {
+      editEntryPushed.current = true
+      navigate('/log', { state: { recEdit: true } })
+    } else if (picking && editEntryPushed.current) {
+      // 画面内の操作でREC-03などに移ったときは、積んだ履歴を戻す
+      editEntryPushed.current = false
+      navigate(-1)
+    } else if (backedFromEdit) {
+      editEntryPushed.current = false
+      void leaveList().then((left) => {
+        if (left) { setChoosingExercise(false); setManagingGroup(null); setPicking(true) }
+        else { editEntryPushed.current = true; navigate('/log', { state: { recEdit: true } }) }
+      })
+    }
+    // leaveList はそのときの入力を読むので、状態が変わるたびに作り直されるものを依存に入れない
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, onLog, picking, backedFromEdit])
 
   /** 次のセットの行を足す。打ち終えたセットはこの時点で保存し、今日の記録に反映する */
   async function addListRow() {

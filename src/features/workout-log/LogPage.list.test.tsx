@@ -66,8 +66,8 @@ vi.mock('../profile/bodyweightQueries', async (original) => ({
 const { useSession } = vi.hoisted(() => ({ useSession: vi.fn() }))
 vi.mock('../auth/SessionProvider', () => ({ useSession }))
 
-const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }))
-vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, Link: ({ to, children, state: _state, ...props }: { to: string, children: React.ReactNode, state?: unknown }) => <a href={to} {...props}>{children}</a> }))
+const { navigate, route } = vi.hoisted(() => ({ navigate: vi.fn(), route: { pathname: '/', state: null as unknown } }))
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate, useLocation: () => ({ ...route }), Link: ({ to, children, state: _state, ...props }: { to: string, children: React.ReactNode, state?: unknown }) => <a href={to} {...props}>{children}</a> }))
 
 const BENCH: Exercise = {
   id: 'bench',
@@ -106,6 +106,8 @@ describe('LogPage list input', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.clearAllMocks()
+    route.pathname = '/'
+    route.state = null
     useSession.mockReturnValue({ userId: USER, profile: null, loading: false, signOut: vi.fn(), refreshProfile: vi.fn() })
     fetchExercises.mockResolvedValue([BENCH])
     fetchRecentExerciseIds.mockResolvedValue([])
@@ -118,6 +120,23 @@ describe('LogPage list input', () => {
     removeWorkoutSet.mockResolvedValue(undefined)
     deleteWorkoutIfEmpty.mockResolvedValue(false)
     saveInputMode(USER, 'list')
+  })
+
+  it('goes back to today\'s record, not home, when the history entry of the input screen is popped', async () => {
+    seedDraftWithExercise()
+    route.pathname = '/log'
+    // A real router puts the pushed state into the location right away.
+    navigate.mockImplementation((_to: unknown, options?: { state?: unknown }) => { if (options?.state) route.state = options.state })
+    const view = render(<ToastProvider><LogPage /></ToastProvider>)
+    const user = userEvent.setup()
+    await user.type(await screen.findByLabelText('1セット目の重さ'), '100')
+    await user.type(screen.getByLabelText('1セット目の回数'), '5')
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/log', { state: { recEdit: true } }))
+    // Swiping back removes the state while staying on /log.
+    route.state = null
+    view.rerender(<ToastProvider><LogPage /></ToastProvider>)
+    expect(await screen.findByRole('button', { name: 'ホームに戻る' })).toBeVisible()
+    expect(screen.queryByLabelText('1セット目の重さ')).toBeNull()
   })
 
   it('saves the typed rows when the next set is added, then lists them in today\'s summary', async () => {
