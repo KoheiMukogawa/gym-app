@@ -19,7 +19,7 @@ import { useToast } from '../../components/ui/Toast'
 import { useSession } from '../auth/SessionProvider'
 import { ExercisePicker } from '../exercises/ExercisePicker'
 import { createExercise, fetchExercises } from '../exercises/queries'
-import { exerciseLabel } from '../exercises/catalog'
+import { emptyWeightIsBodyweight, exerciseLabel } from '../exercises/catalog'
 import { RoutinePanel } from '../routines/RoutinePanel'
 import type { ActiveRoutine } from '../routines/queries'
 import { initialLogState, logReducer, nextSet, type LoggedSet } from './logReducer'
@@ -328,6 +328,8 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
 
   const exerciseNames = Object.fromEntries(exercises.map((e) => [e.id, exerciseLabel(e)]))
   const bodyweightIds = exercises.filter((e) => e.is_bodyweight).map((e) => e.id)
+  // 一覧入力で重さの欄が空なら自重（0kg）とする種目
+  const emptyIsBodyweight = (id: string) => exercises.some((e) => e.id === id && emptyWeightIsBodyweight(e))
   const isBodyweight = state.currentExerciseId !== null && bodyweightIds.includes(state.currentExerciseId)
   const bodyweight = latestBodyweight(bodyweightLogs)
   // 自重種目は体重分までのアシスト（マイナス）を許す
@@ -630,7 +632,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     const minWeight = minWeightFor(exerciseId)
     const own = state.sets.filter((s) => s.exercise_id === exerciseId)
     const saved = own.filter((s) => (statusById[s.id] ?? 'saved') === 'saved')
-    const plan = planListSave(rows, saved, exerciseId, minWeight, unit)
+    const plan = planListSave(rows, saved, exerciseId, minWeight, unit, emptyIsBodyweight(exerciseId))
     if (!background) {
       const blockIncomplete = !allowIncomplete && plan.incomplete.length > 0
       const errors: Record<string, string> = blockIncomplete ? Object.fromEntries(plan.incomplete.map((id) => [id, '重量と回数の両方を入れてください'])) : {}
@@ -736,7 +738,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     const current = listRows
     if ((await flushList({ allowIncomplete: true })) === null) return false
     if (current) {
-      const held = current.rows.filter(isIncompleteRow).map((r) => ({ ...r, weight: convertWeightText(r.weight, unit, 'kg') }))
+      const held = current.rows.filter((r) => isIncompleteRow(r, emptyIsBodyweight(current.exerciseId))).map((r) => ({ ...r, weight: convertWeightText(r.weight, unit, 'kg') }))
       setHeldRows(({ [current.exerciseId]: _, ...rest }) => (held.length ? { ...rest, [current.exerciseId]: held } : rest))
     }
     // 今日の記録の画面でセットを消すことがあるので、次に開くときは保存済みのセットから行を作り直す
@@ -782,7 +784,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     if (!listRows) return
     const { exerciseId, rows } = listRows
     // 範囲外の値があれば、行を足す前に直してもらう
-    const { invalid } = planListSave(rows, [], exerciseId, minWeightFor(exerciseId), unit)
+    const { invalid } = planListSave(rows, [], exerciseId, minWeightFor(exerciseId), unit, emptyIsBodyweight(exerciseId))
     if (invalid) {
       setRowErrors({ [invalid.id]: invalid.message })
       show(invalid.message)
@@ -899,7 +901,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     const total = await flushList({ allowIncomplete: true })
     if (total === null) return
     // 回数などを打たずに閉じた行は保存されないので、終える前に確かめる
-    const incompleteCount = heldCount + (listRows?.rows.filter(isIncompleteRow).length ?? 0)
+    const incompleteCount = heldCount + (listRows?.rows.filter((r) => isIncompleteRow(r, emptyIsBodyweight(listRows.exerciseId))).length ?? 0)
     if (incompleteCount > 0 && !window.confirm(`重量か回数が入っていないセットが${incompleteCount}件あります。記録せずに終了しますか？`)) return
 
     setFinishing(true)
@@ -1141,14 +1143,14 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
       {listMode && state.currentExerciseId && <div className="px-4 pb-28 pt-1">
         {needsBodyweight && bodyweightForm}
         {isBodyweight && bodyweight !== null && !editingBodyweight && <p className="mb-2 text-xs text-muted">
-          体重 {bodyweight} kg に加重を足して計算します
+          体重 {bodyweight} kg に加重を足して計算します（加重が空なら自重）
           <button type="button" className="ml-2 min-h-11 text-accent" onClick={() => { setBodyweightDraft(String(bodyweight)); setEditingBodyweight(true) }}>体重を更新</button>
         </p>}
         <ListPreviousRecord exerciseId={state.currentExerciseId} previous={previous} isBodyweight={isBodyweight} unit={unit} onCopy={copyPrevious}
           disabled={savingList || finishing || needsBodyweight} />
         <ListSetTable exerciseName={currentName} rows={listRows.rows} onChange={updateRows} errors={rowErrors}
           previousFirst={previous.workout ? rowsFromPrevious(previous.workout.sets.slice(0, 1), unit)[0] : null} unit={unit}
-          bodyweight={isBodyweight ? { value: bodyweight } : null} disabled={savingList || finishing || needsBodyweight} />
+          bodyweight={isBodyweight ? { value: bodyweight } : null} emptyIsBodyweight={emptyIsBodyweight(state.currentExerciseId)} disabled={savingList || finishing || needsBodyweight} />
         <AddFab label="セットを追加" disabled={savingList || finishing || needsBodyweight} onClick={() => void addListRow()} />
       </div>}
       {/* 一覧入力では、ほかの種目のセットは今日の記録（REC-03）に出す */}
