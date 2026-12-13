@@ -630,7 +630,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     const minWeight = minWeightFor(exerciseId)
     const own = state.sets.filter((s) => s.exercise_id === exerciseId)
     const saved = own.filter((s) => (statusById[s.id] ?? 'saved') === 'saved')
-    const plan = planListSave(rows, saved, exerciseId, minWeight, unit)
+    const plan = planListSave(rows, saved, exerciseId, minWeight, unit, bodyweightIds.includes(exerciseId))
     if (!background) {
       const blockIncomplete = !allowIncomplete && plan.incomplete.length > 0
       const errors: Record<string, string> = blockIncomplete ? Object.fromEntries(plan.incomplete.map((id) => [id, '重量と回数の両方を入れてください'])) : {}
@@ -736,7 +736,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     const current = listRows
     if ((await flushList({ allowIncomplete: true })) === null) return false
     if (current) {
-      const held = current.rows.filter(isIncompleteRow).map((r) => ({ ...r, weight: convertWeightText(r.weight, unit, 'kg') }))
+      const held = current.rows.filter((r) => isIncompleteRow(r, bodyweightIds.includes(current.exerciseId))).map((r) => ({ ...r, weight: convertWeightText(r.weight, unit, 'kg') }))
       setHeldRows(({ [current.exerciseId]: _, ...rest }) => (held.length ? { ...rest, [current.exerciseId]: held } : rest))
     }
     // 今日の記録の画面でセットを消すことがあるので、次に開くときは保存済みのセットから行を作り直す
@@ -782,7 +782,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     if (!listRows) return
     const { exerciseId, rows } = listRows
     // 範囲外の値があれば、行を足す前に直してもらう
-    const { invalid } = planListSave(rows, [], exerciseId, minWeightFor(exerciseId), unit)
+    const { invalid } = planListSave(rows, [], exerciseId, minWeightFor(exerciseId), unit, bodyweightIds.includes(exerciseId))
     if (invalid) {
       setRowErrors({ [invalid.id]: invalid.message })
       show(invalid.message)
@@ -899,7 +899,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
     const total = await flushList({ allowIncomplete: true })
     if (total === null) return
     // 回数などを打たずに閉じた行は保存されないので、終える前に確かめる
-    const incompleteCount = heldCount + (listRows?.rows.filter(isIncompleteRow).length ?? 0)
+    const incompleteCount = heldCount + (listRows?.rows.filter((r) => isIncompleteRow(r, bodyweightIds.includes(listRows.exerciseId))).length ?? 0)
     if (incompleteCount > 0 && !window.confirm(`重量か回数が入っていないセットが${incompleteCount}件あります。記録せずに終了しますか？`)) return
 
     setFinishing(true)
@@ -1141,7 +1141,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
       {listMode && state.currentExerciseId && <div className="px-4 pb-28 pt-1">
         {needsBodyweight && bodyweightForm}
         {isBodyweight && bodyweight !== null && !editingBodyweight && <p className="mb-2 text-xs text-muted">
-          体重 {bodyweight} kg に加重を足して計算します
+          体重 {bodyweight} kg に加重を足して計算します（加重が空なら自重）
           <button type="button" className="ml-2 min-h-11 text-accent" onClick={() => { setBodyweightDraft(String(bodyweight)); setEditingBodyweight(true) }}>体重を更新</button>
         </p>}
         <ListPreviousRecord exerciseId={state.currentExerciseId} previous={previous} isBodyweight={isBodyweight} unit={unit} onCopy={copyPrevious}

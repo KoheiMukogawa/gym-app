@@ -66,7 +66,7 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
   const bodyweight = bodyweightOn(bodyweightLogs, date)
   // 自重種目は、その日の体重分までアシスト（マイナス）を入力できる
   const minWeightFor = (id: string) => (isBodyweight(id) && bodyweight !== null ? -bodyweight : 0)
-  const planFor = (id: string) => planListSave(rows[id] ?? [], sets.filter((s) => s.exercise_id === id).map(toLogged), id, minWeightFor(id), unit)
+  const planFor = (id: string) => planListSave(rows[id] ?? [], sets.filter((s) => s.exercise_id === id).map(toLogged), id, minWeightFor(id), unit, isBodyweight(id))
   const dirty = order.some((id) => {
     const plan = planFor(id)
     return plan.upserts.length > 0 || plan.deletes.length > 0 || plan.incomplete.length > 0 || plan.invalid !== null
@@ -169,7 +169,7 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
   /** すべての種目を保存して履歴に戻る。片方だけの行は保存されないので確かめる */
   function finish() {
     void run(async () => {
-      const incomplete = order.reduce((n, id) => n + (rows[id] ?? []).filter(isIncompleteRow).length, 0)
+      const incomplete = order.reduce((n, id) => n + (rows[id] ?? []).filter((r) => isIncompleteRow(r, isBodyweight(id))).length, 0)
       if (incomplete > 0 && !window.confirm(`重量か回数が入っていないセットが${incomplete}件あります。保存せずに履歴に戻りますか？`)) return
       for (const id of order) if (!(await saveExercise(id, true))) return
       // 行をすべて消したら、空になった記録も消す（履歴に「0セット」の日を残さない）

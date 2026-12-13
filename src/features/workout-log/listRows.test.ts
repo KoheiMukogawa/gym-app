@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planListSave, rowsFromPrevious, rowsFromSets, type ListRow } from './listRows'
+import { isIncompleteRow, planListSave, rowsFromPrevious, rowsFromSets, type ListRow } from './listRows'
 import type { LoggedSet } from './logReducer'
 
 const row = (id: string, weight: string, reps: string, note = ''): ListRow => ({ id, weight, reps, note })
@@ -72,5 +72,20 @@ describe('planListSave', () => {
     expect(plan.invalid).toEqual({ id: 'a', message: '重量は0〜9999.9kg、小数1桁までで入力してください' })
     expect(plan.sets).toEqual([])
     expect(planListSave([row('a', '-5', '3')], [], 'bench', -60).sets).toEqual([set('a', 1, -5, 3)])
+  })
+})
+
+describe('bodyweight exercises', () => {
+  it('saves a row with reps but no added load as bodyweight (0 kg)', () => {
+    const plan = planListSave([row('a', '', '8'), row('b', '10', '5')], [], 'bench', 0, 'kg', true)
+    expect(plan.incomplete).toEqual([])
+    expect(plan.sets).toEqual([set('a', 1, 0, 8), set('b', 2, 10, 5)])
+  })
+
+  it('still treats an empty load as incomplete for other exercises', () => {
+    expect(planListSave([row('a', '', '8')], [], 'bench', 0).incomplete).toEqual(['a'])
+    expect(isIncompleteRow(row('a', '', '8'))).toBe(true)
+    expect(isIncompleteRow(row('a', '', '8'), true)).toBe(false)
+    expect(isIncompleteRow(row('a', '10', ''), true)).toBe(true)
   })
 })
