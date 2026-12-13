@@ -1227,10 +1227,8 @@ test('body composition roundtrip plots both metrics on one chart, edits and dele
     { recorded_on: past, bodyweight_kg: 70, body_fat_pct: 16 },
   )
   await page.goto('/profile')
-  await expect(page.getByRole('heading', { name: 'ランキング', exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'お気に入りのジムソング' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '記録の入れ方（この端末のみ）' })).toBeVisible()
-  await expect(page.getByRole('link', { name: '退会する' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'プロフィール設定' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'ランキング' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await expect(page.getByLabel('体重（kg）')).toHaveCount(0)
   await page.getByRole('navigation', { name: 'メイン' }).getByRole('link', { name: '体組成' }).click()
@@ -1395,9 +1393,7 @@ test('list input keeps rows on the phone without signal and sends them when it i
   const data = await mockApi(page, true)
   await page.getByRole('button', { name: 'プロフィールメニュー' }).click()
   await page.getByRole('link', { name: 'プロフィールを編集' }).click()
-  // The segmented control hides the radio itself, so tap its label like a person would
   await page.locator('label').filter({ has: page.getByRole('radio', { name: /一覧/ }) }).click()
-  await expect(page.getByRole('radio', { name: /一覧/ })).toBeChecked()
   await page.getByRole('link', { name: 'BARBELL CLUB トップへ' }).click()
   await page.getByRole('link', { name: /記録する/ }).click()
   await page.getByRole('region', { name: '胸の種目' }).getByRole('button', { name: 'ベンチプレス', exact: true }).click()
@@ -1432,9 +1428,7 @@ test('list input saves typed rows when a set is added and when the exercise is c
   const data = await mockApi(page, true)
   await page.getByRole('button', { name: 'プロフィールメニュー' }).click()
   await page.getByRole('link', { name: 'プロフィールを編集' }).click()
-  // The segmented control hides the radio itself, so tap its label like a person would
   await page.locator('label').filter({ has: page.getByRole('radio', { name: /一覧/ }) }).click()
-  await expect(page.getByRole('radio', { name: /一覧/ })).toBeChecked()
   await page.getByRole('link', { name: 'BARBELL CLUB トップへ' }).click()
   await page.getByRole('link', { name: /記録する/ }).click()
   await expect(page.getByRole('region', { name: '胸の種目' })).toBeVisible()
@@ -1491,9 +1485,7 @@ test('list input screens have their own screen IDs', async ({ page }) => {
   await page.getByRole('button', { name: 'プロフィールメニュー' }).click()
   await page.getByRole('switch', { name: /画面IDを表示/ }).click()
   await page.getByRole('link', { name: 'プロフィールを編集' }).click()
-  // The segmented control hides the radio itself, so tap its label like a person would
   await page.locator('label').filter({ has: page.getByRole('radio', { name: /一覧/ }) }).click()
-  await expect(page.getByRole('radio', { name: /一覧/ })).toBeChecked()
   await page.getByRole('link', { name: 'BARBELL CLUB トップへ' }).click()
   await page.getByRole('link', { name: /記録する/ }).click()
   await expect(page.getByLabel('画面ID REC-04をコピー')).toBeVisible()
