@@ -12,10 +12,12 @@ type Props = {
   closeLabel?: string
   /** 見出しに操作の部品を含めるときの、シートの読み上げ名（指定すると見出しは読み上げ名に使わない） */
   label?: string
+  /** 見出しが複数行（アイコンと名前・ひとことなど）のとき、×を上の行（高さ64pxのアイコン）の中心にそろえ、右へ寄せて下の数字の単位（kg）の上に置く */
+  closeAtTopRow?: boolean
 }
 
 /** The native modal dialog traps focus and keeps the underlying page inert. */
-export function BottomSheet({ title, description, children, onDismiss, dismissible = true, initialFocusRef, closeLabel = '入力を閉じる', label }: Props) {
+export function BottomSheet({ title, description, children, onDismiss, dismissible = true, initialFocusRef, closeLabel = '入力を閉じる', label, closeAtTopRow = false }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
@@ -63,16 +65,20 @@ export function BottomSheet({ title, description, children, onDismiss, dismissib
     aria-describedby={description ? descriptionId : undefined}
     onCancel={(event) => { event.preventDefault(); if (dismissible) onDismiss() }}
     onPointerDown={(event) => { pointerStartedOutside.current = event.target === event.currentTarget && outside(event.clientX, event.clientY) }}
+    // iPhoneのSafariは、押せる部品でない所（暗い背景）ではclickを出さないことがあるので、指を離したときにも閉じる
+    onPointerUp={(event) => {
+      if (dismissible && pointerStartedOutside.current && event.target === event.currentTarget && outside(event.clientX, event.clientY)) { pointerStartedOutside.current = false; onDismiss() }
+    }}
     onClick={(event) => {
-      if (dismissible && pointerStartedOutside.current && event.target === event.currentTarget && outside(event.clientX, event.clientY)) onDismiss()
+      if (dismissible && pointerStartedOutside.current && event.target === event.currentTarget && outside(event.clientX, event.clientY)) { pointerStartedOutside.current = false; onDismiss() }
     }}>
-    <header className="flex shrink-0 items-center justify-between gap-3 px-5 py-3">
-      <div>
+    <header className={`flex shrink-0 justify-between gap-3 px-5 py-3 ${closeAtTopRow ? 'items-start' : 'items-center'}`}>
+      <div className="min-w-0 flex-1">
         <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
         {description && <p id={descriptionId} className="mt-1 text-sm text-muted tabular-nums">{description}</p>}
       </div>
       <button type="button" aria-label={closeLabel} disabled={!dismissible} onClick={onDismiss}
-        className="flex min-h-14 min-w-14 items-center justify-center rounded-full text-muted active:bg-border disabled:opacity-40">
+        className={`flex min-h-14 min-w-14 shrink-0 items-center justify-center rounded-full text-muted active:bg-border disabled:opacity-40 ${closeAtTopRow ? 'mt-1 -mr-3.5' : ''}`}>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
           <path d="m6 6 12 12M6 18 18 6" />
         </svg>

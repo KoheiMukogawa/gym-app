@@ -120,3 +120,14 @@ input, textarea, select {
 @utility shadow-float-pressed {
   box-shadow: 0 6px 14px -6px rgb(232 65 47 / 0.35), 0 2px 6px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -1px 2px rgb(0 0 0 / 0.2);
 }
+
+/* 収まらない1行の文字を、枠の中で端まで動かして戻す（SlidingText）。動きを減らす設定では省略記号にする */
+@keyframes slide-text {
+  0%, 20% { transform: translateX(0); }
+  80%, 100% { transform: translateX(var(--slide-distance)); }
+}
+.sliding-text.is-sliding > span { animation: slide-text var(--slide-duration, 6s) ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .sliding-text.is-sliding { text-overflow: ellipsis; }
+  .sliding-text.is-sliding > span { animation: none; }
+}

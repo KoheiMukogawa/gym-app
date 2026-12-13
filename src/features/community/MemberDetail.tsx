@@ -94,7 +94,7 @@ export function MemberDetail({ member, onClose, onBlocked, onSongChange, showHis
 
   // 通報・ブロックのボタンが高さ56pxで文字が中央にあり余白が足されて見えるので、下は端末の安全領域だけ空ける
   return <>
-  <BottomSheet title={detailTitle} label={member.display_name} closeLabel="閉じる" onDismiss={onClose}>
+  <BottomSheet title={detailTitle} label={member.display_name} closeLabel="閉じる" closeAtTopRow onDismiss={onClose}>
     <section className="space-y-4 overflow-y-auto px-5 pb-[max(0.5rem,env(safe-area-inset-bottom))]" aria-label={`${member.display_name}の記録`}>
       {songError && <p role="alert" className="text-sm text-accent">{songError}</p>}
       {lifts.map((lift) => {
