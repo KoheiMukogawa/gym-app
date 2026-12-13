@@ -65,7 +65,7 @@ test('landing showcases graphs, AI export and personal rankings on phones and de
     await expect(app.getByRole('heading', { name: 'トレーニング履歴' })).toBeVisible()
     await expect(app.getByText('2026年10月')).toBeVisible()
     await tap(tabs.getByRole('link', { name: 'ランキング', exact: true }))
-    await expect(app.getByText('いつものジム仲間')).toBeVisible()
+    await expect(app.getByRole('button', { name: 'ランキングの範囲：全体' })).toBeVisible()
     await expect(app.getByText('478 kg')).toBeVisible()
     await tap(tabs.getByRole('link', { name: '体組成', exact: true }))
     await expect(app.locator('.recharts-line-curve').first()).toBeVisible()

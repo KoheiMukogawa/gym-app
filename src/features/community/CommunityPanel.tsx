@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSession } from '../auth/SessionProvider'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
+import { PageHeader } from '../../components/PageHeader'
 import { GlobalRanking } from './GlobalRanking'
 import { AddSongHint, SongLine } from '../music/SongLine'
 import { IS_DEMO } from '../../lib/demoMode'
@@ -37,6 +38,7 @@ export function CommunityPanel() {
   const [rankAttempt, setRankAttempt] = useState(0)
   const [confirm, setConfirm] = useState<'leave' | 'delete' | 'rotate' | null>(null)
   const [managing, setManaging] = useState(false)
+  const [pickingScope, setPickingScope] = useState(false)
   const lock = useRef(false)
   useEffect(() => {
     if (!userId) return
@@ -66,15 +68,34 @@ export function CommunityPanel() {
   const group = groups.find((g) => g.id === selected)
   const detail = members.find((m) => m.user_id === person)
   const rows = rankMembers(members, mode, lift)
-  if (loading) return <Spinner />
-  if (loadError) return <div className="space-y-3"><p role="alert">コミュニティを読み込めませんでした。{loadError}</p><Button onClick={() => setAttempt((n) => n + 1)}>再試行</Button></div>
-  return <section className="space-y-3" aria-label="ランキング">
-    <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4" role="group" aria-label="ランキングの範囲">{[{ id: GLOBAL, name: '全体' }, ...groups].map((g) => <button key={g.id} disabled={busy} aria-pressed={!managing && selected === g.id}
-      className={`min-h-11 shrink-0 rounded-full border px-4 text-sm ${!managing && selected === g.id ? 'border-accent bg-surface text-fg' : 'border-border text-muted'}`}
-      onClick={() => { setSelected(g.id); setManaging(false); setConfirm(null); setError(null) }}>{g.name}</button>)}
-      <button type="button" aria-label="コミュニティに参加・作成" aria-expanded={managing} disabled={busy}
-        className={`flex min-h-11 w-11 shrink-0 items-center justify-center rounded-full border text-xl ${managing ? 'border-accent text-fg' : 'border-border text-muted'}`}
-        onClick={() => { setManaging((v) => !v); setError(null) }}>＋</button></div>
+  if (loading) return <><PageHeader title="ランキング" /><Spinner /></>
+  if (loadError) return <><PageHeader title="ランキング" /><div className="space-y-3"><p role="alert">コミュニティを読み込めませんでした。{loadError}</p><Button onClick={() => setAttempt((n) => n + 1)}>再試行</Button></div></>
+  const scopes = [{ id: GLOBAL, name: '全体' }, ...groups]
+  const scopeName = scopes.find((g) => g.id === selected)?.name ?? '全体'
+  return <>
+    <PageHeader title="ランキング" action={<div className="relative" onKeyDown={(e) => { if (e.key === 'Escape') setPickingScope(false) }}>
+      <button type="button" aria-haspopup="true" aria-expanded={pickingScope} aria-label={`ランキングの範囲：${scopeName}`} disabled={busy} onClick={() => setPickingScope((v) => !v)}
+        className="flex min-h-11 max-w-44 items-center gap-1.5 rounded-full border border-border px-4 text-sm active:bg-surface disabled:opacity-40">
+        <span className="min-w-0 truncate">{scopeName}</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-3.5 w-3.5 shrink-0 text-muted transition-transform ${pickingScope ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+      {pickingScope && <>
+        <div aria-hidden="true" className="fixed inset-0 z-10" onClick={() => setPickingScope(false)} />
+        <div role="group" aria-label="ランキングの範囲" className="absolute right-0 top-full z-20 mt-1 max-h-72 w-56 overflow-y-auto rounded-xl border border-border bg-surface py-1 shadow-lg">
+          {scopes.map((g) => <button key={g.id} type="button" aria-pressed={!managing && selected === g.id}
+            className="flex min-h-11 w-full items-center justify-between gap-2 px-3 text-left text-sm active:bg-border"
+            onClick={() => { setSelected(g.id); setManaging(false); setConfirm(null); setError(null); setPickingScope(false) }}>
+            <span className="min-w-0 truncate">{g.name}</span>
+            {!managing && selected === g.id && <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 shrink-0 text-accent" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12 5 5 9-10" /></svg>}
+          </button>)}
+          <div className="mt-1 border-t border-border pt-1">
+            <button type="button" aria-label="コミュニティに参加・作成" className="flex min-h-11 w-full items-center px-3 text-left text-sm text-muted active:bg-border"
+              onClick={() => { setManaging(true); setError(null); setPickingScope(false) }}>＋ コミュニティを作る・参加する</button>
+          </div>
+        </div>
+      </>}
+    </div>} />
+  <section className="space-y-3" aria-label="ランキング">
     {error && <p role="alert" className="text-sm text-accent">{error}</p>}
     {managing && <div className="space-y-4 rounded-xl border border-border p-3">
     {draft ? <form className="space-y-3 rounded-2xl border border-border p-4" onSubmit={(e) => { e.preventDefault(); void run(async () => { await saveProfile(draft); window.dispatchEvent(new Event('glog-profile-updated')); setMine(draft); setDraft(null); setRankAttempt((n) => n + 1) }) }}>
@@ -95,6 +116,7 @@ export function CommunityPanel() {
       <Button type="submit" disabled={busy || !value.trim()}>{busy ? '処理中…' : form === 'create' ? '作成する' : '参加する'}</Button>
       <Button type="button" variant="ghost" disabled={busy} onClick={() => { setForm(null); setError(null) }}>キャンセル</Button>
     </form>}
+    <Button type="button" variant="ghost" disabled={busy} onClick={() => { setManaging(false); setForm(null); setError(null) }}>ランキングに戻る</Button>
     </div>}
     {!managing && selected === GLOBAL && <GlobalRanking />}
     {!managing && group && <>
@@ -115,4 +137,5 @@ export function CommunityPanel() {
       {confirm ? <div className="space-y-2 rounded-xl border border-border p-4"><p className="text-sm">{confirm === 'delete' ? 'コミュニティを削除しますか？全員がランキングを見られなくなります。筋トレ記録は残ります。' : confirm === 'rotate' ? '招待コードを再発行しますか？古いコードは使えなくなります。' : 'コミュニティから退出しますか？プロフィールとBIG3の共有も終了します。'}</p><Button disabled={busy} onClick={() => void run(async () => { await manage(confirm, '', selected); setConfirm(null); setAttempt((n) => n + 1) })}>確定する</Button><Button variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>キャンセル</Button></div> : <button disabled={busy} className="min-h-14 text-xs text-muted" onClick={() => setConfirm(group.owner_id === userId ? 'delete' : 'leave')}>{group.owner_id === userId ? 'コミュニティを削除' : 'コミュニティから退出'}</button>}
     </>}
   </section>
+  </>
 }

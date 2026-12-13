@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test'
 import type { Community, CommunityProfile, Member } from '../../src/features/community/queries'
 
+const openScope = (page: import('@playwright/test').Page) => page.getByRole('button',{name:/^ランキングの範囲：/}).click()
+
 test('community profile, create, ranking retry, ties, member detail, join and leave', async ({ page }) => {
   const uid = '11111111-1111-4111-8111-111111111111'
   let mine: CommunityProfile | null = null
@@ -48,13 +50,13 @@ test('community profile, create, ranking retry, ties, member detail, join and le
   await expect(page).not.toHaveURL(/\/login/)
   await page.goto('/strength?view=ranking')
   await expect(page.getByRole('heading',{name:'ランキング',exact:true})).toBeVisible()
+  await expect(page.getByRole('button',{name:'ランキングの範囲：全体'})).toBeVisible()
+  await openScope(page)
   await expect(page.getByRole('button',{name:'全体',exact:true})).toHaveAttribute('aria-pressed','true')
   await page.getByRole('button',{name:'コミュニティに参加・作成'}).click()
-  // ＋の間はランキングを出さず、作成・参加だけを見せる
+  // 作成・参加の間はランキングを出さず、作成・参加だけを見せる
   await expect(page.getByRole('region',{name:'全体ランキング'})).toHaveCount(0)
-  // 選択中に見えるのは＋だけ。範囲チップは選択表示を外す
-  await expect(page.getByRole('button',{name:'全体',exact:true})).toHaveAttribute('aria-pressed','false')
-  await expect(page.getByRole('button',{name:'コミュニティに参加・作成'})).toHaveAttribute('aria-expanded','true')
+  await expect(page.getByRole('button',{name:'ランキングに戻る'})).toBeVisible()
   await page.getByRole('button',{name:/プロフィールを作る/}).click()
   await page.getByLabel('表示名').fill('コウヘイ')
   await page.getByLabel('ひとこと').fill('500kgを目指す')
@@ -65,8 +67,8 @@ test('community profile, create, ranking retry, ties, member detail, join and le
   await page.getByRole('button',{name:'＋ コミュニティを作る'}).click()
   await page.getByLabel('コミュニティ名').fill('筋トレ部')
   await page.getByRole('button',{name:'作成する',exact:true}).click()
-  await expect(page.getByRole('button',{name:'筋トレ部',exact:true})).toHaveAttribute('aria-pressed','true')
-  await expect(page.getByRole('button',{name:'コミュニティに参加・作成'})).toHaveAttribute('aria-expanded','false')
+  await expect(page.getByRole('button',{name:'ランキングの範囲：筋トレ部'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'ランキングに戻る'})).toHaveCount(0)
   await expect(page.getByRole('alert')).toBeVisible()
   await page.getByRole('button',{name:'再試行',exact:true}).click()
   await expect(page.getByRole('button',{name:/1.*コウヘイ.*450 kg/})).toBeVisible()
@@ -83,17 +85,15 @@ test('community profile, create, ranking retry, ties, member detail, join and le
   await page.getByRole('button',{name:'確定する'}).click()
   await page.getByText('招待コード',{exact:true}).click()
   await expect(page.getByText('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')).toBeVisible()
-  // ⊕ は開閉式なので、閉じているときだけ押す
-  const plus = page.getByRole('button',{name:'コミュニティに参加・作成'})
-  if (await plus.getAttribute('aria-expanded') !== 'true') await plus.click()
+  await openScope(page)
+  await page.getByRole('button',{name:'コミュニティに参加・作成'}).click()
   await page.getByRole('button',{name:'招待コードで参加'}).click()
   await page.getByLabel('招待コード',{exact:true}).fill('cccccccc-cccc-4ccc-8ccc-cccccccccccc')
   await page.getByRole('button',{name:'参加する',exact:true}).click()
-  await expect(page.getByRole('button',{name:'友達のジム',exact:true})).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('button',{name:'ランキングの範囲：友達のジム'})).toBeVisible()
   await page.getByRole('button',{name:'コミュニティから退出'}).click()
   await page.getByRole('button',{name:'確定する'}).click()
-  await expect(page.getByRole('button',{name:'友達のジム',exact:true})).toHaveCount(0)
-  await expect(page.getByRole('button',{name:'全体',exact:true})).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('button',{name:'ランキングの範囲：全体'})).toBeVisible()
   await page.getByRole('button',{name:'プロフィールメニュー'}).click()
   await page.getByRole('link',{name:'プロフィールを編集'}).click()
   await page.getByLabel('名前',{exact:true}).fill('コウヘイ2')
@@ -112,11 +112,12 @@ test('community profile, create, ranking retry, ties, member detail, join and le
   const list = await page.getByRole('listitem').first().boundingBox()
   const note = await page.getByText('公開を選んだ人の自己申告記録です',{exact:false}).boundingBox()
   expect(note!.y).toBeGreaterThan(list!.y)
-  // ＋を押すと作成・参加だけになり、チップを押せば押し直さずにランキングへ戻る
+  // 作成・参加を開くとそれだけになり、「ランキングに戻る」でランキングへ戻る
+  await openScope(page)
   await page.getByRole('button',{name:'コミュニティに参加・作成'}).click()
   await expect(page.getByRole('button',{name:'招待コードで参加'})).toBeVisible()
   await expect(page.getByRole('region',{name:'全体ランキング'})).toHaveCount(0)
-  await page.getByRole('button',{name:'全体',exact:true}).click()
+  await page.getByRole('button',{name:'ランキングに戻る'}).click()
   await expect(page.getByRole('button',{name:'招待コードで参加'})).toHaveCount(0)
   await expect(page.getByRole('region',{name:'全体ランキング'})).toBeVisible()
 })

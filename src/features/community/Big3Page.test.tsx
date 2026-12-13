@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 vi.mock('../strength/StrengthPage', () => ({ StrengthPage: () => <p>自分のBIG3</p> }))
-vi.mock('./CommunityPanel', () => ({ CommunityPanel: () => <p>ランキングの中身</p> }))
+vi.mock('./CommunityPanel', () => ({ CommunityPanel: () => <><h1>ランキング</h1><p>ランキングの中身</p></> }))
 vi.mock('../auth/SessionProvider', () => ({ useSession: () => ({ userId: 'u1', profile: null, refreshProfile: vi.fn(), signOut: vi.fn() }) }))
 vi.mock('../workout-log/LogPage', () => ({ LogPage: () => null }))
 import { AppShell } from '../../components/AppShell'

@@ -9,6 +9,12 @@ vi.mock('../auth/SessionProvider', () => ({ useSession: () => ({ userId: 'me' })
 vi.mock('./queries', async (original) => ({ ...await original<typeof import('./queries')>(), listCommunities, profile, ranking }))
 import { CommunityPanel } from './CommunityPanel'
 
+// jsdom has no modal dialog
+Object.defineProperties(HTMLDialogElement.prototype, {
+  showModal: { configurable: true, value() { this.setAttribute('open', '') } },
+  close: { configurable: true, value() { this.removeAttribute('open') } },
+})
+
 const member = (user_id: string, display_name: string, over: Partial<Member> = {}): Member => ({
   user_id, display_name, icon: 'initials', bio: '', total: 500, growth: null, dots: null, dots_opt_in: false,
   lifts: { squat: null, bench: null, deadlift: null }, points: [], ...over,
@@ -20,6 +26,7 @@ beforeEach(() => {
   profile.mockResolvedValue({ user_id: 'me', display_name: '自分', icon: 'initials', bio: '', dots_opt_in: true })
 })
 const openGroup = async () => {
+  await userEvent.click(await screen.findByRole('button', { name: /^ランキングの範囲：/ }))
   await userEvent.click(await screen.findByRole('button', { name: '仲間' }))
 }
 
