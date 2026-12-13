@@ -104,6 +104,7 @@ export function MemberDetail({ member, onClose, onBlocked, onSongChange, showHis
           {showHistory && points.length >= 2 && <div className="mt-3 h-56"><ResponsiveContainer width="100%" height="100%"><LineChart data={points}><XAxis dataKey="date" tick={{ fill: '#8A8A93', fontSize: 10 }} tickFormatter={(date: string) => date.slice(5)} /><YAxis hide domain={['dataMin - 5', 'dataMax + 5']} /><Tooltip contentStyle={{ background: '#17171A', border: '1px solid #2A2A2F' }} formatter={(value) => [`${value} kg`, '推定1RM']} /><Line dataKey="value" stroke="var(--color-accent)" dot={false} /></LineChart></ResponsiveContainer></div>}
         </div>
       })}
+      {member.bodyweight != null && <div className="flex justify-between text-sm"><span>体重</span><strong>{kg(member.bodyweight)}</strong></div>}
       {canAct && <div className="flex gap-2 border-t border-border pt-2">
         <button type="button" onClick={() => go('report')} className="min-h-14 flex-1 text-sm text-muted">通報する</button>
         <button type="button" onClick={() => go('block')} className="min-h-14 flex-1 text-sm text-muted">ブロックする</button>

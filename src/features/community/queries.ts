@@ -10,6 +10,8 @@ export type CommunityProfile = { global_ranking?: boolean; dots_opt_in?: boolean
 export type Member = CommunityProfile & {
   /** ランキングの関数が返す、お気に入りのジムソング（無ければ null。古い応答では無い） */
   song?: FavoriteSong | null
+  /** 一番新しい体重（kg）。DOTSに参加している人だけで、それ以外・記録なし・古い応答では無い */
+  bodyweight?: number | null
   total: number | null; growth: number | null; dots: number | null; dots_opt_in: boolean
   lifts: Record<'squat' | 'bench' | 'deadlift', number | null>
   points: { lift: string; date: string; value: number }[]
