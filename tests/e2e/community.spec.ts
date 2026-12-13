@@ -72,7 +72,7 @@ test('community profile, create, ranking retry, ties, member detail, join and le
   await expect(page.getByRole('button',{name:/1.*コウヘイ.*450 kg/})).toBeVisible()
   await expect(page.getByRole('button',{name:/1.*ジム仲間.*450 kg/})).toBeVisible()
   await page.getByRole('button',{name:/ジム仲間.*450 kg/}).click()
-  await expect(page.getByRole('region',{name:'ジム仲間の記録'})).toContainText('一緒に頑張ろう')
+  await expect(page.getByRole('dialog',{name:'ジム仲間'})).toContainText('一緒に頑張ろう')
   await page.getByRole('button',{name:'閉じる',exact:true}).click()
   await page.getByRole('button',{name:'今月の伸び',exact:true}).click()
   await expect(page.getByRole('button',{name:/コウヘイ.*\+20 kg/})).toBeVisible()
