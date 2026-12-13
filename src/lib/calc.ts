@@ -182,8 +182,9 @@ export function adjustReps(current: number, direction: 1 | -1): number {
 
 /**
  * 重量のダイヤルの刻み。その種目の最近のセット（新しい順）に、2.5で割り切れない
- * 整数の重量（ダンベルやマシンの81kgなど）があれば1kg刻み、なければ2.5kg刻み。
+ * 整数の重量（ダンベルやマシンの81kgなど）か、10kg未満の重量（軽いアームカールなど）が
+ * あれば1kg刻み、なければ2.5kg刻み。0kg（自重）は数えない。
  */
 export function weightStep(recentWeights: number[], lookback = 10): 1 | 2.5 {
-  return recentWeights.slice(0, lookback).some((w) => Number.isInteger(w) && w % 2.5 !== 0) ? 1 : 2.5
+  return recentWeights.slice(0, lookback).some((w) => (Number.isInteger(w) && w % 2.5 !== 0) || (w > 0 && w < 10)) ? 1 : 2.5
 }

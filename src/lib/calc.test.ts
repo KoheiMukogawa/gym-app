@@ -254,6 +254,11 @@ describe('weightStep', () => {
     expect(weightStep([61.25, 83.8])).toBe(2.5)
     expect(weightStep([])).toBe(2.5)
   })
+  it('uses 1 kg rows for light weights under 10 kg, but not for 0 kg', () => {
+    expect(weightStep([7.5, 5])).toBe(1)
+    expect(weightStep([10, 12.5])).toBe(2.5)
+    expect(weightStep([0, 0])).toBe(2.5)
+  })
   it('only looks at the most recent sets', () => {
     expect(weightStep([...Array(10).fill(100), 81])).toBe(2.5)
   })
