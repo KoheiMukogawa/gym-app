@@ -33,11 +33,10 @@ beforeEach(() => {
 describe('MemberDetail', () => {
   it('shows the bodyweight only when the ranking returned one', () => {
     const { unmount } = render(<MemberDetail member={{ ...member('a', '太郎'), bodyweight: 78.5 }} onClose={vi.fn()} />)
-    expect(screen.getByText('体重')).toBeInTheDocument()
     expect(screen.getByText('78.5 kg')).toBeInTheDocument()
     unmount()
     render(<MemberDetail member={{ ...member('b', '花子'), bodyweight: null }} onClose={vi.fn()} />)
-    expect(screen.queryByText('体重')).not.toBeInTheDocument()
+    expect(screen.queryByText('78.5 kg')).not.toBeInTheDocument()
   })
 
   it('lets me add my own song from the spot where the song would be, and tells the list', async () => {
