@@ -23,7 +23,7 @@ export function LiftFilter({ value, onChange }: { value: RankLift | null; onChan
 /** Render only after the ranking loaded: a failed load must not read as "not participating". */
 export function DotsNotice({ me }: { me: Member | undefined }) {
   return <div className="space-y-3">
-    <p className="text-xs leading-relaxed text-muted">DOTSは体重差を補正した筋力スコア。記録日の前後14日以内の体重を使い、公開を選んだ人だけ表示します。</p>
+    <p className="text-xs leading-relaxed text-muted">DOTSは体重差を補正した筋力スコア。記録日の前後60日以内の体重を使い、公開を選んだ人だけ表示します。</p>
     <details className="group rounded-xl border border-border bg-surface">
       <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
         スコアの目安
@@ -39,7 +39,7 @@ export function DotsNotice({ me }: { me: Member | undefined }) {
       </div>
     </details>
     {me?.dots_opt_in && me.dots === null
-        ? <Link to="/body" className="flex min-h-14 items-center text-sm text-accent">3種目それぞれ、記録日の前後14日以内の体重が必要です</Link>
+        ? <Link to="/body" className="flex min-h-14 items-center text-sm text-accent">3種目それぞれ、記録日の前後60日以内の体重が必要です</Link>
         : null}
   </div>
 }

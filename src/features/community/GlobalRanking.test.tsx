@@ -61,7 +61,7 @@ it('invites a global non-participant without navigating to profile', async () =>
 it('points a participant without a score to the body tab', async () => {
   show([member('me', '自分', { dots_opt_in: true })])
   await openDots()
-  expect(screen.getByRole('link', { name: '3種目それぞれ、記録日の前後14日以内の体重が必要です' })).toHaveAttribute('href', '/body')
+  expect(screen.getByRole('link', { name: '3種目それぞれ、記録日の前後60日以内の体重が必要です' })).toHaveAttribute('href', '/body')
 })
 
 it('shows no guidance link once the participant has a score', async () => {

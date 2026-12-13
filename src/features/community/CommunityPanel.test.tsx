@@ -42,7 +42,7 @@ it('shows opted-in members with unit-less DOTS and guides a member without weigh
   await userEvent.click(screen.getByRole('button', { name: 'DOTS' }))
   expect(screen.getByText('375.5')).toBeInTheDocument()
   expect(screen.queryByText('非参加')).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: '3種目それぞれ、記録日の前後14日以内の体重が必要です' })).toHaveAttribute('href', '/body')
+  expect(screen.getByRole('link', { name: '3種目それぞれ、記録日の前後60日以内の体重が必要です' })).toHaveAttribute('href', '/body')
 })
 
 it('says nobody has joined DOTS yet instead of showing an empty list', async () => {

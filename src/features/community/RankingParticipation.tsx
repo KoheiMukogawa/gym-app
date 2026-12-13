@@ -93,7 +93,7 @@ export function RankingParticipation({ mode, global = false, onJoined, children 
         <p className="text-sm leading-relaxed">DOTSスコアとBIG3の数値を共有します。スコアとBIG3合計から体重が推定できるため、体重の公開にも同意することになります。</p>
         {!mine?.dots_formula && <><fieldset disabled={busy}><legend className="mb-2 text-sm">計算に使う係数</legend><div className="flex gap-2">{([['male', '男性用'], ['female', '女性用']] as const).map(([value, label]) => <label key={value} className="flex min-h-14 flex-1 items-center justify-center gap-2 rounded-xl border border-border"><input type="radio" name="ranking-dots-formula" checked={formula === value} onChange={() => setFormula(value)} />{label}</label>)}</div></fieldset>
         {!formula && <p className="text-xs text-muted">参加するには係数を選んでください。</p>}</>}
-        <Link to="/body" className="flex min-h-14 items-center text-sm text-accent">記録日の前後14日以内の体重を記録する</Link>
+        <Link to="/body" className="flex min-h-14 items-center text-sm text-accent">記録日の前後60日以内の体重を記録する</Link>
       </>}
       {error && <p role="alert" className="text-sm text-accent">{error}</p>}
       <Button type="submit" disabled={busy || ((needsGlobal || !mine) && !name.trim()) || (needsDots && !formula)}>{busy ? '参加設定を保存中…' : '公開に同意して参加する'}</Button>

@@ -77,6 +77,8 @@
 
 ## 再開時の注意
 
+- 2026-12-13: DOTSに使う体重の範囲を、記録日の前後14日以内から前後60日以内に広げた（本人の方針。体重の記録が少ない人でもDOTSが出やすくなる）。migration `20261213150000_dots_weight_window_60.sql`（`big3_member_stats` の体重を探す範囲だけ変える。kgのランキング・今月の伸び・推移は変わらない。SQLテスト `dots_ranking.sql` の境界を60日・61日に直した）。画面の文言（`RankingParts`・`RankingParticipation`）と設計 `docs/superpowers/specs/2026-10-02-dots-ranking-design.md` も60日に合わせた。同じ日に、ランキングのメンバーの詳細へ、DOTSに参加している人だけ一番新しい体重を名前の横に出す変更（migration `20261213140000_ranking_bodyweight.sql`、本人の依頼で本番に適用済み）と、ランキングの範囲選択を見出し右のプルダウンにする変更も入れた。お知らせは足していない。
+
 - 2026-12-13: 一覧入力（REC-05・履歴の一覧編集）で、自重種目（チンニング・ディップスなど `is_bodyweight`）の加重の欄は空なら自重（0kg）として保存する（本人の希望）。プリセットのアブローラーも同じ（自重種目にはせず、`catalog.ts` の `NO_LOAD_EXERCISES`・`emptyWeightIsBodyweight`。欄の見出しは「重さ」のまま）。欄の薄い文字は「自重」。回数だけの行は打ちかけ扱いにしない（`isIncompleteRow`・`planListSave` の `emptyIsBodyweight`、`rowWeightText`）。加重だけの行は従来どおり打ちかけ。DB変更・お知らせなし。
 
 - 2026-12-13: 全体ランキングのメンバーの詳細（`MemberDetail`）でも、ひとことをヘッダーのアイコンと名前の下に、薄い背景の枠で出す。`global_ranking()` が `bio` を返すようにする migration `20261213130000_global_ranking_bio.sql` は本人の依頼で2026-12-13に `apply_migration` で本番に適用済み（アプリより先。関数の中身・`security definer`・`search_path` 固定・anonから実行不可を読み取りで確認済み）。全体ランキングは `points`（日付ごとの推移）を空で返したままで、グラフは出さない（コミュニティのメンバーだけに見せる情報のため）。プライバシーポリシーを改定（12/13、全体ランキングの表示項目にひとこと）。履歴（HIS-01）のカレンダーは今日の日付を白い枠で囲む（`MonthCalendar` の `todayDate`）。お知らせは足していない。

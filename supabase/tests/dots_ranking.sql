@@ -25,11 +25,13 @@ insert into dots_sets values
  ('d0000000-0000-4000-8000-000000000001','2026-01-10','スクワット',200),
  ('d0000000-0000-4000-8000-000000000001','2026-01-10','ベンチプレス',150),
  ('d0000000-0000-4000-8000-000000000001','2026-01-10','デッドリフト',250),
- -- 14 days before 03-15 counts; 15 days after does not (kg ranking still sees the 300kg squat).
+ -- Within 60 days of a weigh-in counts: 14 days before 03-15, 15 days after, 15 days before, and 60 days after (05-14).
  ('d0000000-0000-4000-8000-000000000001','2026-03-01','デッドリフト',260),
  ('d0000000-0000-4000-8000-000000000001','2026-03-30','スクワット',300),
- -- 15 days before the 03-15 weigh-in does not count either.
  ('d0000000-0000-4000-8000-000000000001','2026-02-28','ベンチプレス',200),
+ ('d0000000-0000-4000-8000-000000000001','2026-05-14','ベンチプレス',220),
+ -- 61 days after the 03-15 weigh-in does not count (kg ranking still sees the 400kg squat).
+ ('d0000000-0000-4000-8000-000000000001','2026-05-15','スクワット',400),
  ('d0000000-0000-4000-8000-000000000002','2026-01-10','スクワット',150),
  ('d0000000-0000-4000-8000-000000000002','2026-01-10','ベンチプレス',80),
  ('d0000000-0000-4000-8000-000000000002','2026-01-10','デッドリフト',170),
@@ -49,7 +51,7 @@ insert into public.workout_sets(workout_id,exercise_id,set_index,weight_kg,reps)
  from dots_sets s
  join public.workouts w on w.user_id=s.user_id and (w.performed_at at time zone 'Asia/Tokyo')::date=s.day
  join public.exercises e on e.is_preset and e.name_normalized=s.lift;
--- 00:30 in Japan on 01-26 is still 01-25 in UTC. The Japanese date is 14 days from 02-09 and counts.
+-- 00:30 in Japan on 01-26 is still 01-25 in UTC. The Japanese date is 14 days from 02-09 and counts (the UTC date is 15 days, which would also count now, but the value differs only by the weigh-in used).
 insert into public.workouts(id,user_id,performed_at) values
  ('d1000000-0000-4000-8000-000000000001','d0000000-0000-4000-8000-000000000002','2026-01-26 00:30:00+09');
 insert into public.workout_sets(workout_id,exercise_id,set_index,weight_kg,reps)
@@ -70,8 +72,8 @@ begin
  begin perform public.dots_points(100,80,'male'); raise exception 'DOTS helper callable';
  exception when insufficient_privilege then null; end;
  select jsonb_object_agg(x->>'display_name',x) into g from jsonb_array_elements(public.global_ranking()) x where x->>'user_id' like 'd0000000-%';
- if (g->'男性'->>'dots')::numeric<>375.5 then raise exception 'Nearest/tie/boundary weight wrong: %',g->'男性'; end if;
- if (g->'男性'->>'total')::numeric<>760 then raise exception 'kg total changed: %',g->'男性'; end if;
+ if (g->'男性'->>'dots')::numeric<>480.1 then raise exception 'Nearest/tie/boundary weight wrong: %',g->'男性'; end if;
+ if (g->'男性'->>'total')::numeric<>880 then raise exception 'kg total changed: %',g->'男性'; end if;
  if (g->'女性'->>'dots')::numeric<>454.5 then raise exception 'Female DOTS wrong: %',g->'女性'; end if;
  if g->'非参加'->'dots'<>'null'::jsonb or (g->'非参加'->>'dots_opt_in')::boolean then raise exception 'Non-participant scored: %',g->'非参加'; end if;
  if g->'体重不足'->'dots'<>'null'::jsonb or not (g->'体重不足'->>'dots_opt_in')::boolean then raise exception 'Missing weight scored: %',g->'体重不足'; end if;
@@ -98,7 +100,7 @@ set local role authenticated;
 do $$ declare r jsonb; begin
  perform public.community_manage('join',current_setting('test.code'));
  select jsonb_object_agg(x->>'display_name',x) into r from jsonb_array_elements(public.community_ranking(current_setting('test.community')::uuid)) x;
- if (r->'男性'->>'dots')::numeric<>375.5 or jsonb_array_length(r->'男性'->'points')=0 then raise exception 'Community DOTS/points wrong: %',r->'男性'; end if;
+ if (r->'男性'->>'dots')::numeric<>480.1 or jsonb_array_length(r->'男性'->'points')=0 then raise exception 'Community DOTS/points wrong: %',r->'男性'; end if;
  if (r->'全体非公開'->>'dots')::numeric is null then raise exception 'Community member DOTS missing: %',r->'全体非公開'; end if;
 end $$;
 reset role;
