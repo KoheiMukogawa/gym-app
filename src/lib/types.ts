@@ -33,6 +33,10 @@ export type Workout = {
   user_id: string
   performed_at: string
   note: string | null
+  condition?: number | null
+  gear?: boolean | null
+  gear_items?: string[] | null
+  preworkout?: boolean | null
   created_at: string
 }
 

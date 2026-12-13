@@ -42,6 +42,7 @@ import { BottomSheet } from '../../components/ui/BottomSheet'
 import { ListSetTable } from './ListSetTable'
 import { ListPreviousRecord, usePreviousWorkout } from './ListPreviousRecord'
 import { GroupedExercisePicker } from './GroupedExercisePicker'
+import { ConditionCard } from '../condition/ConditionCard'
 import { TodaySummary } from './TodaySummary'
 import { AddFab } from './AddFab'
 import { logScreenFor, type LogScreen } from '../admin/screenIds'
@@ -966,6 +967,8 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
 
   // 今日の記録が届くまで、選んだ種目（や下書きの種目）は開かない
   if (loading || queuedExercise !== null || (todayPending && !picking)) return <Spinner />
+  // 記録を始める前にコンディションを残せる（保存するときに今日のワークアウトを作る）
+  const conditionCard = userId ? <ConditionCard userId={userId} workoutId={workoutId} ensureWorkout={ensureWorkout} /> : null
   if (loadError) return <div className="space-y-4 p-4"><p role="alert" className="text-sm text-accent">{loadError}</p><Button onClick={() => setLoadAttempt((n) => n + 1)}>再試行</Button></div>
 
   // 一覧入力を公開した後に登録した人には、最初に入力方法を選んでもらう
@@ -1007,6 +1010,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
               <span className="block">⠿ 長押しで並び替え</span>
             </p>}
           </header>
+          {!managingGroup && conditionCard}
           {exerciseManager || <GroupedExercisePicker exercises={exercises} userId={userId}
             onSelect={(e) => { setRoutine(null); selectExercise(e.id) }} onManage={setManagingGroup} />}
         </> : <>
@@ -1019,6 +1023,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
             <h1 className="text-center text-lg font-semibold tabular-nums">{finishing ? '保存中…' : localDate().replaceAll('-', '/')}</h1>
             <span />
           </header>
+          {conditionCard}
           <TodaySummary sets={state.sets} status={statusById} exerciseNames={exerciseNames} bodyweightIds={bodyweightIds} bodyweight={bodyweight}
             onOpen={(id) => { setRoutine(null); selectExercise(id) }} onDelete={handleDelete} deletingId={deletingId}
             held={heldRows} onDeleteHeld={(exerciseId, rowId) => setHeldRows((prev) => {
@@ -1054,6 +1059,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
           </button>
           )}
         </header>
+        {conditionCard}
         {userId && <RoutinePanel userId={userId} exercises={exercises}
           onEditingChange={setEditingRoutine}
           onExerciseCreated={(exercise) => setExercises((old) => [...old, exercise])}

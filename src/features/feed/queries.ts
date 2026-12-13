@@ -1,14 +1,17 @@
 import { supabase } from '../../lib/supabase'
+import { conditionFromRow, isConditionEmpty, type ConditionColumns, type WorkoutCondition } from '../condition/condition'
 
 export type FeedItem = {
   workout_id: string
   user_id: string
   display_name: string
   performed_at: string
+  /** トレーニング前のコンディション。何も入っていなければ null（本人の記録だけに入る） */
+  condition?: WorkoutCondition | null
   sets: { exercise_id: string; exercise_name: string; weight_kg: number; reps: number; is_bodyweight?: boolean; note?: string | null }[]
 }
 
-export type WorkoutRow = {
+export type WorkoutRow = ConditionColumns & {
   id: string
   user_id: string
   performed_at: string
@@ -27,7 +30,7 @@ export type WorkoutRow = {
 // 列と行の整形ロジックが完全に同一で、絞り込み条件（user_id）だけが異なる。
 // 二重にメンテするとどちらかだけ直して食い違う恐れがあるため、ここで共有する。
 export const WORKOUT_SELECT = `
-  id, user_id, performed_at,
+  id, user_id, performed_at, condition, gear, gear_items, preworkout, note,
   profiles ( display_name ),
   workout_sets ( exercise_id, weight_kg, reps, set_index, note, exercises ( name, is_bodyweight ) )
 `
@@ -40,6 +43,7 @@ export function mapWorkoutRows(rows: WorkoutRow[], includeEmpty = false): FeedIt
       user_id: w.user_id,
       display_name: w.profiles?.display_name ?? 'メンバー',
       performed_at: w.performed_at,
+      condition: ((c) => (isConditionEmpty(c) ? null : c))(conditionFromRow(w)),
       sets: [...w.workout_sets]
         .sort((a, b) => a.set_index - b.set_index)
         .map((s) => ({

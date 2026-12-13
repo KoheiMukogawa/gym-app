@@ -14,6 +14,17 @@ const set = (over: Partial<FeedItem['sets'][number]>): FeedItem['sets'][number] 
 describe('buildWorkoutMarkdown', () => {
   const base = { bodyweightLogs: [], from: '2026-09-01', to: '2026-09-30', generatedAt: new Date(at('2026-10-02')) }
 
+  it('writes the condition line and memo under the date, skipping what is not entered', () => {
+    const withCondition: FeedItem = {
+      ...item('2026-09-10', [set({})]),
+      condition: { condition: 4, gear: true, gearItems: ['belt', 'suit'], preworkout: false, note: '肩に違和感\n朝食を抜いた' },
+    }
+    const md = buildWorkoutMarkdown({ ...base, items: [withCondition, item('2026-09-11', [set({})])] })
+    expect(md).toContain('コンディション: 4（1が悪い、5が良い） / ギア: ベルト・スーツ・シングレット / プレワークアウト: なし')
+    expect(md).toContain('メモ: 肩に違和感 / 朝食を抜いた')
+    expect(md.match(/コンディション:/g)).toHaveLength(1)
+  })
+
   it('summarises the period and lists every set with its memo', () => {
     const md = buildWorkoutMarkdown({
       ...base,

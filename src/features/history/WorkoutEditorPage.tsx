@@ -1,4 +1,5 @@
 import { weightStep } from '../../lib/calc'
+import { ConditionCard } from '../condition/ConditionCard'
 import { WheelNumber } from '../../components/ui/WheelNumber'
 import { SetRmLabel } from '../workout-log/SetRmLabel'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
@@ -290,6 +291,7 @@ export function WorkoutEditorPage() {
             navigate('/history?date=' + date)
           }}>完了</button>
       </header>
+      {savedId && userId && <div className="-mb-3"><ConditionCard userId={userId} workoutId={savedId} label="コンディション" /></div>}
       {error && !(entry && !picking) && <p role="alert" className="px-4 text-sm text-accent">{error}</p>}
       <section className="flex flex-col gap-3 px-4" aria-label="保存済みのセット">
         {groups.map((group) => (

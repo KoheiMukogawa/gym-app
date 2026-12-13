@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { formatAddedLoad } from '../../lib/bodyweight'
 import type { FeedItem } from './queries'
 import { WorkoutSetDetails } from './WorkoutSetDetails'
+import { conditionParts } from '../condition/condition'
 
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('ja-JP', {
@@ -36,6 +37,11 @@ export function WorkoutCard({ item, editable = false, bodyweight = null, detaile
         <span className="font-semibold">{editable ? formatDate(item.performed_at) : item.display_name}</span>
         {editable ? <Link to={`/history/${item.workout_id}`} className="flex min-h-14 items-center px-3 text-sm text-accent">編集</Link> : <span className="text-xs text-muted">{formatDate(item.performed_at)}</span>}
       </header>
+
+      {item.condition && <div className="mb-3 space-y-1 rounded-lg bg-bg px-3 py-2 text-xs text-muted">
+        {conditionParts(item.condition).length > 0 && <p>{conditionParts(item.condition).join(' ・')}</p>}
+        {item.condition.note && <p className="whitespace-pre-wrap break-words text-fg">{item.condition.note}</p>}
+      </div>}
 
       {detailed ? <WorkoutSetDetails item={item} bodyweight={bodyweight} /> : <ul className="flex flex-col">
         {[...byExercise.entries()].map(([id, e]) => (

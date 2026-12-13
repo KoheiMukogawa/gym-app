@@ -13,6 +13,12 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: 'condition-log',
+    publishedAt: '2026-12-13T16:57:00+09:00',
+    title: '記録の前にコンディションを残せます',
+    body: '記録を始める画面の「今日のコンディションを入力」から、コンディション・ギア・プレワークアウト・メモをワークアウトごとに残せます。入れなくても記録は始められます。',
+  },
+  {
     id: 'favorite-song',
     publishedAt: '2026-12-13T00:45:00+09:00',
     title: 'お気に入りのジムソングを登録できます',
