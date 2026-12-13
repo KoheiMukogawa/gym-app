@@ -98,7 +98,9 @@ test('community profile, create, ranking retry, ties, member detail, join and le
   await page.getByRole('link',{name:'プロフィールを編集'}).click()
   await page.getByLabel('名前',{exact:true}).fill('コウヘイ2')
   await page.getByRole('button',{name:'バーベル',exact:true}).click()
-  await page.getByLabel('全体ランキングに参加する').check()
+  // The switch hides the checkbox itself, so tap its row like a person would
+  await page.locator('label').filter({ has: page.getByLabel('全体ランキングに参加する') }).click()
+  await expect(page.getByLabel('全体ランキングに参加する')).toBeChecked()
   await page.getByRole('button',{name:'プロフィールを保存'}).click()
   await expect(page.getByRole('status')).toContainText('保存しました')
   expect(mine).toMatchObject({display_name:'コウヘイ2',icon:'barbell',global_ranking:true})

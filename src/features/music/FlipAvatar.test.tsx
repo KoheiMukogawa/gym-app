@@ -10,7 +10,7 @@ function reduceMotion(on: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: on && query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {} }))
 }
 beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); reduceMotion(false) })
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('FlipAvatar', () => {
   it('is a plain icon without a song', () => {
@@ -20,6 +20,9 @@ describe('FlipAvatar', () => {
   })
 
   it('turns over by itself, then back, when there is a song', () => {
+    // The first turn comes at a random moment (1.5–6s); pin it to 3.75s so a turn near 1.5s
+    // does not flip it twice before the checks below
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
     const { container } = render(<FlipAvatar icon="muscle" name="太郎" song={SONG} />)
     expect(flipped(container)).toBe('false')
     act(() => { vi.advanceTimersByTime(6100) })
