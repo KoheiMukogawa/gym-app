@@ -77,7 +77,7 @@
 
 ## 再開時の注意
 
-- 2026-12-13: 一覧入力（REC-05・履歴の一覧編集）で、自重種目（チンニング・ディップスなど `is_bodyweight`）の加重の欄は空なら自重（0kg）として保存する（本人の希望）。欄の薄い文字は「自重」。回数だけの行は打ちかけ扱いにしない（`isIncompleteRow`・`planListSave` の `bodyweight`、`rowWeightText`）。加重だけの行は従来どおり打ちかけ。DB変更・お知らせなし。
+- 2026-12-13: 一覧入力（REC-05・履歴の一覧編集）で、自重種目（チンニング・ディップスなど `is_bodyweight`）の加重の欄は空なら自重（0kg）として保存する（本人の希望）。プリセットのアブローラーも同じ（自重種目にはせず、`catalog.ts` の `NO_LOAD_EXERCISES`・`emptyWeightIsBodyweight`。欄の見出しは「重さ」のまま）。欄の薄い文字は「自重」。回数だけの行は打ちかけ扱いにしない（`isIncompleteRow`・`planListSave` の `emptyIsBodyweight`、`rowWeightText`）。加重だけの行は従来どおり打ちかけ。DB変更・お知らせなし。
 
 - 2026-12-13: 全体ランキングのメンバーの詳細（`MemberDetail`）でも、ひとことをヘッダーのアイコンと名前の下に、薄い背景の枠で出す。`global_ranking()` が `bio` を返すようにする migration `20261213130000_global_ranking_bio.sql` は本人の依頼で2026-12-13に `apply_migration` で本番に適用済み（アプリより先。関数の中身・`security definer`・`search_path` 固定・anonから実行不可を読み取りで確認済み）。全体ランキングは `points`（日付ごとの推移）を空で返したままで、グラフは出さない（コミュニティのメンバーだけに見せる情報のため）。プライバシーポリシーを改定（12/13、全体ランキングの表示項目にひとこと）。履歴（HIS-01）のカレンダーは今日の日付を白い枠で囲む（`MonthCalendar` の `todayDate`）。お知らせは足していない。
 

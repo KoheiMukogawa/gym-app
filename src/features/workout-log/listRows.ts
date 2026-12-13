@@ -34,15 +34,15 @@ export function withDefaultRows(rows: ListRow[] = []): ListRow[] {
   return [...rows, ...Array.from({ length: Math.max(0, DEFAULT_ROW_COUNT - rows.length) }, () => newRow())]
 }
 
-/** 重量か回数の片方だけが入った行（保存できないが、打った値は残したい行）。自重種目は加重が空なら自重（0）なので、回数だけの行は打ち終えた行 */
-export function isIncompleteRow(row: ListRow, bodyweight = false): boolean {
-  if (bodyweight && row.weight.trim() === '') return false
+/** 重量か回数の片方だけが入った行（保存できないが、打った値は残したい行）。emptyIsBodyweight の種目は重さが空なら自重（0）なので、回数だけの行は打ち終えた行 */
+export function isIncompleteRow(row: ListRow, emptyIsBodyweight = false): boolean {
+  if (emptyIsBodyweight && row.weight.trim() === '') return false
   return (row.weight.trim() === '') !== (row.reps.trim() === '')
 }
 
-/** 自重種目の加重が空の行は自重（0）として扱う */
-export function rowWeightText(row: ListRow, bodyweight: boolean): string {
-  return bodyweight && row.weight.trim() === '' && row.reps.trim() !== '' ? '0' : row.weight
+/** 自重種目（とアブローラー）の重さが空の行は自重（0）として扱う */
+export function rowWeightText(row: ListRow, emptyIsBodyweight: boolean): string {
+  return emptyIsBodyweight && row.weight.trim() === '' && row.reps.trim() !== '' ? '0' : row.weight
 }
 
 /**
@@ -72,9 +72,9 @@ function parseNumber(text: string): number {
 /**
  * 行と、DBに保存済みのセットを比べて、保存の内容を決める。
  * 両方とも空の行は保存しない。片方だけの行は incomplete に入れ、ほかの行は保存できるようにする。
- * 自重種目（bodyweight）は加重が空なら自重（0）として保存する。
+ * emptyIsBodyweight の種目（自重種目とアブローラー）は重さが空なら自重（0）として保存する。
  */
-export function planListSave(rows: ListRow[], saved: LoggedSet[], exerciseId: string, minWeight: number, unit: WeightUnit = 'kg', bodyweight = false): ListSavePlan {
+export function planListSave(rows: ListRow[], saved: LoggedSet[], exerciseId: string, minWeight: number, unit: WeightUnit = 'kg', emptyIsBodyweight = false): ListSavePlan {
   const byId = new Map(saved.map((s) => [s.id, s]))
   const sets: LoggedSet[] = []
   const upserts: LoggedSet[] = []
@@ -84,7 +84,7 @@ export function planListSave(rows: ListRow[], saved: LoggedSet[], exerciseId: st
   let index = 0
   for (const row of rows) {
     const old = byId.get(row.id)
-    const weightText = rowWeightText(row, bodyweight)
+    const weightText = rowWeightText(row, emptyIsBodyweight)
     const hasWeight = weightText.trim() !== ''
     const hasReps = row.reps.trim() !== ''
     if (!hasWeight && !hasReps) continue

@@ -13,8 +13,10 @@ type Props = {
   previousFirst: ListRow | null
   /** 行ごとの、保存できない理由 */
   errors: Record<string, string>
-  /** 自重種目は「加重」を打ち（空なら自重）、推定1RMは体重を足して出す */
+  /** 自重種目は「加重」を打ち、推定1RMは体重を足して出す */
   bodyweight: { value: number | null } | null
+  /** 重さの欄が空なら自重（0kg）とする種目（自重種目とアブローラー） */
+  emptyIsBodyweight: boolean
   /** 重さを打つ単位 */
   unit: WeightUnit
   disabled: boolean
@@ -66,7 +68,7 @@ function Field({ label, value, onChange, inputMode, placeholder, invalid, disabl
 }
 
 /** 一覧入力：今の種目のセットを表の行として並べ、重量と回数をキーボードで打つ。保存は記録画面を抜けるとき。 */
-export function ListSetTable({ exerciseName, rows, onChange, previousFirst, errors, bodyweight, unit, disabled }: Props) {
+export function ListSetTable({ exerciseName, rows, onChange, previousFirst, errors, bodyweight, emptyIsBodyweight, unit, disabled }: Props) {
   const update = (id: string, patch: Partial<ListRow>) => onChange(rows.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   const weightLabel = bodyweight ? '加重' : '重さ'
   // 狭い画面（360px未満）では推定1RMをメモの行に回す
@@ -80,7 +82,7 @@ export function ListSetTable({ exerciseName, rows, onChange, previousFirst, erro
     <ul className="divide-y divide-border">
       {rows.map((row, i) => {
         const above = i === 0 ? previousFirst : rows[i - 1]
-        const weightText = rowWeightText(row, !!bodyweight)
+        const weightText = rowWeightText(row, emptyIsBodyweight)
         const weight = unitToKg(number(weightText), unit)
         const reps = number(row.reps)
         const filled = weightText.trim() !== '' && row.reps.trim() !== '' && Number.isFinite(weight) && Number.isInteger(reps)
@@ -96,7 +98,7 @@ export function ListSetTable({ exerciseName, rows, onChange, previousFirst, erro
               <CopyButton label={`${n}セット目の${weightLabel}を${i === 0 ? '前回' : '上の行'}から写す`} disabled={disabled || !above?.weight}
                 onClick={() => update(row.id, { weight: above?.weight ?? '' })} />
               <Field label={`${n}セット目の${weightLabel}`} value={row.weight} onChange={(value) => update(row.id, { weight: value })}
-                inputMode={bodyweight ? 'text' : 'decimal'} placeholder={bodyweight ? '自重' : weightLabel} invalid={!!error} disabled={disabled} />
+                inputMode={bodyweight ? 'text' : 'decimal'} placeholder={emptyIsBodyweight ? '自重' : weightLabel} invalid={!!error} disabled={disabled} />
               <span className="text-xs text-muted">{unit}</span>
               <CopyButton label={`${n}セット目の回数を${i === 0 ? '前回' : '上の行'}から写す`} disabled={disabled || !above?.reps}
                 onClick={() => update(row.id, { reps: above?.reps ?? '' })} />
