@@ -20,6 +20,24 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
   </button>
 }
 
+const PREWORKOUT_OPTIONS: readonly (readonly ['stim' | 'non_stim', string])[] = [['stim', 'スティム'], ['non_stim', 'ノンスティム']]
+
+/** iPhoneの設定アプリと同じく、種類は行に並べ、選んだ行にチェックマークを付ける */
+function CheckList<T extends string>({ label, options, isOn, onToggle }: {
+  label: string; options: readonly (readonly [T, string])[]; isOn: (id: T) => boolean; onToggle: (id: T) => void
+}) {
+  return <div role="group" aria-label={label} className="mb-2 ml-4 divide-y divide-border border-t border-border">
+    {options.map(([id, name]) => {
+      const on = isOn(id)
+      return <button key={id} type="button" role="checkbox" aria-checked={on} onClick={() => onToggle(id)}
+        className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-base active:opacity-60">
+        <span>{name}</span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-5 w-5 shrink-0 text-accent ${on ? '' : 'invisible'}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+      </button>
+    })}
+  </div>
+}
+
 const row = 'flex min-h-12 items-center justify-between gap-3 py-2'
 const rowLabel = 'text-base font-semibold'
 
@@ -87,11 +105,13 @@ function ConditionSheet({ initial, saving, error, autoStart, day, onSave, onClos
     note,
     ...(autoStart && value.startedAt === null && value.note.trim() === '' && note.trim() !== '' ? { startedAt: new Date().toISOString() } : {}),
   })
-  // 以前の記録（種類なしの「あり」）は、どちらも切れた状態で開く。保存すると選んだ種類で書き直す
+  // 切れているスイッチは「なし」で残す。種類を選ばない「あり」もよい（以前の種類のない記録と同じ）
   const save = () => {
-    const stim = value.preworkoutStim === true
-    const nonStim = value.preworkoutNonStim === true
-    onSave({ ...value, gear: value.gear === true, preworkoutStim: stim, preworkoutNonStim: nonStim, preworkout: stim || nonStim })
+    const preworkout = value.preworkout === true
+    onSave({
+      ...value, gear: value.gear === true, preworkout,
+      preworkoutStim: preworkout && value.preworkoutStim === true, preworkoutNonStim: preworkout && value.preworkoutNonStim === true,
+    })
   }
   return <BottomSheet title="今日のコンディション" closeLabel="閉じる" onDismiss={onClose} dismissible={!saving}>
     <form ref={scroller} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4" onSubmit={(e) => { e.preventDefault(); save() }}>
@@ -125,28 +145,18 @@ function ConditionSheet({ initial, saving, error, autoStart, day, onSave, onClos
             <span className={rowLabel}>ギア</span>
             <Switch label="ギア" checked={value.gear === true} onChange={(on) => set({ gear: on, gearItems: on ? value.gearItems : [] })} />
           </div>
-          {/* iPhoneの設定アプリと同じく、種類は行に並べ、選んだ行にチェックマークを付ける */}
-          {value.gear === true && <div role="group" aria-label="ギアの種類" className="mb-2 ml-4 divide-y divide-border border-t border-border">
-            {GEAR_OPTIONS.map(([id, name]) => {
-              const on = value.gearItems.includes(id)
-              return <button key={id} type="button" role="checkbox" aria-checked={on} onClick={() => toggleGear(id)}
-                className="flex min-h-11 w-full items-center justify-between gap-3 text-left text-base active:opacity-60">
-                <span>{name}</span>
-                <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-5 w-5 shrink-0 text-accent ${on ? '' : 'invisible'}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
-              </button>
-            })}
-          </div>}
+          {value.gear === true && <CheckList label="ギアの種類" options={GEAR_OPTIONS} isOn={(id) => value.gearItems.includes(id)} onToggle={toggleGear} />}
         </div>
-        <div role="group" aria-labelledby={`${noteId}-pre`} className="pt-3">
-          <p id={`${noteId}-pre`} className="text-xs font-semibold text-muted">プレワークアウト</p>
+        {/* ギアと同じく、オンにしたら種類を選ぶ */}
+        <div>
           <div className={row}>
-            <span className={rowLabel}>スティム</span>
-            <Switch label="スティム" checked={value.preworkoutStim === true} onChange={(on) => set({ preworkoutStim: on })} />
+            <span className={rowLabel}>プレワークアウト</span>
+            <Switch label="プレワークアウト" checked={value.preworkout === true}
+              onChange={(on) => set(on ? { preworkout: true } : { preworkout: false, preworkoutStim: false, preworkoutNonStim: false })} />
           </div>
-          <div className={`${row} border-t border-border`}>
-            <span className={rowLabel}>ノンスティム</span>
-            <Switch label="ノンスティム" checked={value.preworkoutNonStim === true} onChange={(on) => set({ preworkoutNonStim: on })} />
-          </div>
+          {value.preworkout === true && <CheckList label="プレワークアウトの種類" options={PREWORKOUT_OPTIONS}
+            isOn={(id) => (id === 'stim' ? value.preworkoutStim : value.preworkoutNonStim) === true}
+            onToggle={(id) => set(id === 'stim' ? { preworkoutStim: !value.preworkoutStim } : { preworkoutNonStim: !value.preworkoutNonStim })} />}
         </div>
       </fieldset>
       {error && <p role="alert" className="text-sm text-accent">{error}</p>}

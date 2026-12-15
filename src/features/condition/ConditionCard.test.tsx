@@ -22,7 +22,8 @@ it('creates today\'s workout on save and shows a one-line summary', async () => 
   await userEvent.click(screen.getByRole('button', { name: '4' }))
   await userEvent.click(screen.getByRole('switch', { name: 'ギア' }))
   await userEvent.click(screen.getByRole('checkbox', { name: 'ベルト' }))
-  await userEvent.click(screen.getByRole('switch', { name: 'スティム' }))
+  await userEvent.click(screen.getByRole('switch', { name: 'プレワークアウト' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: 'スティム' }))
   await userEvent.type(screen.getByLabelText('メモ'), '肩に違和感')
   await userEvent.click(screen.getByRole('button', { name: '保存' }))
   expect(ensureWorkout).toHaveBeenCalled()
@@ -48,8 +49,8 @@ it('starts the gear choice from last time but not the score', async () => {
   await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
   expect(screen.getByRole('checkbox', { name: 'スーツ・シングレット' })).toBeChecked()
   expect(screen.getByRole('switch', { name: 'ギア' })).toBeChecked()
-  expect(screen.getByRole('switch', { name: 'スティム' })).not.toBeChecked()
-  expect(screen.getByRole('switch', { name: 'ノンスティム' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'プレワークアウト' })).not.toBeChecked()
+  expect(screen.queryByRole('checkbox', { name: 'スティム' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: '3' })).toHaveAttribute('aria-pressed', 'false')
 })
 
@@ -99,4 +100,32 @@ it('does not fill the start time when editing history, but it can be set by hand
   expect(screen.getByText('開始 7:15')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '保存' }))
   expect(saveWorkoutCondition.mock.calls[0][1].startedAt).toBe(new Date(2026, 11, 1, 7, 15).toISOString())
+})
+
+it('asks for the preworkout type only after it is switched on, and clears it when switched off', async () => {
+  render(<ConditionCard userId="u1" workoutId="w1" />)
+  await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
+  expect(screen.queryByRole('group', { name: 'プレワークアウトの種類' })).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('switch', { name: 'プレワークアウト' }))
+  await userEvent.click(screen.getByRole('checkbox', { name: 'ノンスティム' }))
+  expect(screen.getByRole('checkbox', { name: 'ノンスティム' })).toBeChecked()
+  await userEvent.click(screen.getByRole('switch', { name: 'プレワークアウト' }))
+  await userEvent.click(screen.getByRole('switch', { name: 'プレワークアウト' }))
+  expect(screen.getByRole('checkbox', { name: 'ノンスティム' })).not.toBeChecked()
+  await userEvent.click(screen.getByRole('button', { name: '保存' }))
+  // 種類を選ばない「あり」も残せる
+  expect(saveWorkoutCondition).toHaveBeenCalledWith('w1', { ...EMPTY_CONDITION, gear: false, preworkout: true, preworkoutStim: false, preworkoutNonStim: false })
+  expect(await screen.findByText('ギアなし ・プレワーク あり')).toBeInTheDocument()
+})
+
+it('offers the added gear types', async () => {
+  render(<ConditionCard userId="u1" workoutId="w1" />)
+  await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
+  await userEvent.click(screen.getByRole('switch', { name: 'ギア' }))
+  expect(screen.getAllByRole('checkbox').map((c) => c.textContent)).toEqual([
+    'ベルト', 'パワーベルト', 'リストラップ', 'エルボースリーブ', 'ニースリーブ', 'リフティングシューズ', 'リフティングストラップ', 'スーツ・シングレット',
+  ])
+  await userEvent.click(screen.getByRole('checkbox', { name: 'リフティングストラップ' }))
+  await userEvent.click(screen.getByRole('button', { name: '保存' }))
+  expect(saveWorkoutCondition.mock.calls[0][1].gearItems).toEqual(['lifting_straps'])
 })

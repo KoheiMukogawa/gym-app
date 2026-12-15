@@ -30,6 +30,8 @@ do $$ begin
     raise exception 'long note accepted';
   exception when check_violation then null; end;
 end $$;
+update public.workouts set gear_items = array['belt','power_belt','wrist_wraps','elbow_sleeves','knee_sleeves','lifting_shoes','lifting_straps','suit']
+ where id = 'd0000000-0000-4000-8000-0000000000a1';
 update public.workouts set gear = false, gear_items = null, note = repeat('あ', 500) where id = 'd0000000-0000-4000-8000-0000000000a1';
 
 -- Another user can neither read nor change them.
