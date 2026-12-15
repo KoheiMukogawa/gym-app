@@ -30,7 +30,7 @@ export type WorkoutRow = ConditionColumns & {
 // 列と行の整形ロジックが完全に同一で、絞り込み条件（user_id）だけが異なる。
 // 二重にメンテするとどちらかだけ直して食い違う恐れがあるため、ここで共有する。
 export const WORKOUT_SELECT = `
-  id, user_id, performed_at, condition, gear, gear_items, preworkout, note,
+  id, user_id, performed_at, condition, gear, gear_items, preworkout, preworkout_stim, preworkout_nonstim, started_at, note,
   profiles ( display_name ),
   workout_sets ( exercise_id, weight_kg, reps, set_index, note, exercises ( name, is_bodyweight ) )
 `

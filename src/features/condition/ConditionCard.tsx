@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { AutoGrowTextarea } from '../../components/ui/AutoGrowTextarea'
 import { BottomSheet } from '../../components/ui/BottomSheet'
 import { Button } from '../../components/ui/Button'
 import {
-  EMPTY_CONDITION, GEAR_OPTIONS, NOTE_MAX, conditionSummary, isConditionEmpty, loadLastGear, saveLastGear,
+  CONDITION_MAX, EMPTY_CONDITION, GEAR_OPTIONS, NOTE_MAX, conditionSummary, startTimeLabel, isConditionEmpty, loadLastGear, saveLastGear,
   type GearItem, type WorkoutCondition,
 } from './condition'
+import { localDate } from '../../lib/dates'
 import { fetchWorkoutCondition, saveWorkoutCondition } from './queries'
 
 /** 切れているときは暗く（なし）、入れると明るく（あり）。iPhoneの設定のスイッチと同じ形 */
@@ -22,23 +23,102 @@ function Switch({ label, checked, onChange }: { label: string; checked: boolean;
 const row = 'flex min-h-12 items-center justify-between gap-3 py-2'
 const rowLabel = 'text-base font-semibold'
 
-function ConditionSheet({ initial, saving, error, onSave, onClose }: {
+/** "18:42" と日付（YYYY-MM-DD）から ISO を作る。日付は端末の時刻で読む */
+function timeToIso(time: string, day: string): string | null {
+  const date = new Date(`${day}T${time}`)
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
+/**
+ * 入力欄に焦点が入ったら、キーボードで狭くなったシートの中を、指でスクロールしなくても欄が見える位置まで送る。
+ * iOSはキーボードが出きるまで表示領域の大きさが何度か変わるので、そのたびと、少し後にも合わせ直す。
+ */
+function useRevealOnFocus(container: RefObject<HTMLElement | null>, target: RefObject<HTMLElement | null>) {
+  const cleanup = useRef<(() => void) | null>(null)
+  useEffect(() => () => cleanup.current?.(), [])
+  return useCallback(() => {
+    cleanup.current?.()
+    const viewport = window.visualViewport
+    let frame = 0
+    const reveal = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const box = target.current?.getBoundingClientRect()
+        const scroller = container.current
+        if (!box || !scroller) return
+        const area = scroller.getBoundingClientRect()
+        // 欄の下端を見せ、収まるなら見出しの「メモ」も見せる
+        if (box.bottom > area.bottom - 8) scroller.scrollTop += box.bottom - area.bottom + 8
+        const top = target.current!.getBoundingClientRect().top
+        if (top < area.top + 4) scroller.scrollTop -= area.top + 4 - top
+      })
+    }
+    const timers = [0, 120, 300, 600].map((ms) => window.setTimeout(reveal, ms))
+    viewport?.addEventListener('resize', reveal)
+    window.addEventListener('resize', reveal)
+    cleanup.current = () => {
+      cancelAnimationFrame(frame)
+      timers.forEach((t) => window.clearTimeout(t))
+      viewport?.removeEventListener('resize', reveal)
+      window.removeEventListener('resize', reveal)
+      cleanup.current = null
+    }
+  }, [container, target])
+}
+
+function ConditionSheet({ initial, saving, error, autoStart, day, onSave, onClose }: {
   initial: WorkoutCondition; saving: boolean; error: string | null
+  /** メモを書き始めた時刻を、開始時刻として自動で入れる（記録画面） */
+  autoStart: boolean
+  /** ワークアウトの日（YYYY-MM-DD）。開始時刻を手で入れるときの日付 */
+  day: string
   onSave: (value: WorkoutCondition) => void; onClose: () => void
 }) {
   const [value, setValue] = useState(initial)
   const set = (patch: Partial<WorkoutCondition>) => setValue((old) => ({ ...old, ...patch }))
   const toggleGear = (item: GearItem) => set({ gearItems: value.gearItems.includes(item) ? value.gearItems.filter((i) => i !== item) : [...value.gearItems, item] })
+  const scroller = useRef<HTMLFormElement>(null)
+  const memo = useRef<HTMLDivElement>(null)
+  const revealMemo = useRevealOnFocus(scroller, memo)
+  const noteId = useId()
+  const start = startTimeLabel(value.startedAt)
+  const startDay = value.startedAt ? localDate(value.startedAt) : day
+  const changeNote = (note: string) => set({
+    note,
+    ...(autoStart && value.startedAt === null && value.note.trim() === '' && note.trim() !== '' ? { startedAt: new Date().toISOString() } : {}),
+  })
+  // 以前の記録（種類なしの「あり」）は、どちらも切れた状態で開く。保存すると選んだ種類で書き直す
+  const save = () => {
+    const stim = value.preworkoutStim === true
+    const nonStim = value.preworkoutNonStim === true
+    onSave({ ...value, gear: value.gear === true, preworkoutStim: stim, preworkoutNonStim: nonStim, preworkout: stim || nonStim })
+  }
   return <BottomSheet title="今日のコンディション" closeLabel="閉じる" onDismiss={onClose} dismissible={!saving}>
-    <form className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4" onSubmit={(e) => { e.preventDefault(); onSave({ ...value, gear: value.gear === true, preworkout: value.preworkout === true }) }}>
+    <form ref={scroller} className="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-5 pb-4" onSubmit={(e) => { e.preventDefault(); save() }}>
       <fieldset disabled={saving} className="min-w-0 divide-y divide-border">
         <div className="pb-3">
           <div role="group" aria-label="コンディション" className="flex rounded-lg bg-bg p-0.5">
-            {[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-pressed={value.condition === n} onClick={() => set({ condition: value.condition === n ? null : n })}
-              className={`min-h-9 flex-1 rounded-md text-base font-semibold tabular-nums ${value.condition === n ? 'bg-accent text-white' : 'text-muted'}`}>{n}</button>)}
+            {Array.from({ length: CONDITION_MAX }, (_, i) => i + 1).map((n) => <button key={n} type="button" aria-pressed={value.condition === n} onClick={() => set({ condition: value.condition === n ? null : n })}
+              className={`min-h-11 min-w-0 flex-1 rounded-md text-base font-semibold tabular-nums ${value.condition === n ? 'bg-accent text-white' : 'text-muted'}`}>{n}</button>)}
           </div>
-          {/* 向きは帯の両端の下に小さく置く（1の下に悪い、5の下に良い） */}
+          {/* 向きは帯の両端の下に小さく置く（1の下に悪い、10の下に良い） */}
           <p className="mt-1 flex justify-between px-0.5 text-xs text-muted"><span>悪い</span><span>良い</span></p>
+        </div>
+        {/* コンディションの数字の中身をそのまま書けるよう、メモはすぐ下に置く */}
+        <div ref={memo} className="space-y-2 py-3">
+          <div className="flex min-h-8 items-center justify-between gap-3">
+            <label htmlFor={noteId} className={rowLabel}>メモ</label>
+            {/* 開始時刻。押すと時刻を選べる（透明な時刻の入力を重ねる） */}
+            <span className="relative flex min-h-8 items-center rounded-full bg-bg px-3 text-sm tabular-nums">
+              <span aria-hidden="true" className={start ? 'text-fg' : 'text-muted'}>{start ? `開始 ${start}` : '開始時刻'}</span>
+              <input type="time" aria-label="トレーニング開始時刻" value={start ? start.padStart(5, '0') : ''}
+                onChange={(e) => set({ startedAt: e.target.value ? timeToIso(e.target.value, startDay) : null })}
+                className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
+            </span>
+          </div>
+          <AutoGrowTextarea id={noteId} value={value.note} maxLength={NOTE_MAX} onChange={(e) => changeNote(e.target.value)} onFocus={revealMemo}
+            placeholder="例: 寝不足で6、肩に違和感"
+            className="min-h-11 w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-fg" />
         </div>
         <div>
           <div className={row}>
@@ -57,15 +137,17 @@ function ConditionSheet({ initial, saving, error, onSave, onClose }: {
             })}
           </div>}
         </div>
-        <div className={row}>
-          <span className={rowLabel}>プレワークアウト</span>
-          <Switch label="プレワークアウト" checked={value.preworkout === true} onChange={(on) => set({ preworkout: on })} />
+        <div role="group" aria-labelledby={`${noteId}-pre`} className="pt-3">
+          <p id={`${noteId}-pre`} className="text-xs font-semibold text-muted">プレワークアウト</p>
+          <div className={row}>
+            <span className={rowLabel}>スティム</span>
+            <Switch label="スティム" checked={value.preworkoutStim === true} onChange={(on) => set({ preworkoutStim: on })} />
+          </div>
+          <div className={`${row} border-t border-border`}>
+            <span className={rowLabel}>ノンスティム</span>
+            <Switch label="ノンスティム" checked={value.preworkoutNonStim === true} onChange={(on) => set({ preworkoutNonStim: on })} />
+          </div>
         </div>
-        <label className="block space-y-2 pt-3">
-          <span className={`${rowLabel} block`}>メモ</span>
-          <AutoGrowTextarea value={value.note} maxLength={NOTE_MAX} onChange={(e) => set({ note: e.target.value })} placeholder="例: 肩に違和感、朝食を抜いた"
-            className="min-h-11 w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-fg" />
-        </label>
       </fieldset>
       {error && <p role="alert" className="text-sm text-accent">{error}</p>}
       <Button type="submit" disabled={saving}>{saving ? '保存中…' : error ? 'もう一度保存' : '保存'}</Button>
@@ -78,13 +160,17 @@ function ConditionSheet({ initial, saving, error, onSave, onClose }: {
  * workoutId が無いときは、保存するときに ensureWorkout で今日のワークアウトを作る（記録画面）。
  * 履歴の編集では workoutId を渡す。
  */
-export function ConditionCard({ userId, workoutId, ensureWorkout, initial = null, label = '今日のコンディション', onSaved }: {
+export function ConditionCard({ userId, workoutId, ensureWorkout, initial = null, label = '今日のコンディション', autoStart = false, day, onSaved }: {
   userId: string
   workoutId: string | null
   ensureWorkout?: () => Promise<string>
   /** すでに読み込んだ値（履歴の編集）。渡すと読み込まない */
   initial?: WorkoutCondition | null
   label?: string
+  /** メモを書き始めた時刻を開始時刻として入れる（記録画面だけ。履歴の編集では後から書くので入れない） */
+  autoStart?: boolean
+  /** ワークアウトの日（YYYY-MM-DD）。省略すると今日 */
+  day?: string
   onSaved?: (value: WorkoutCondition) => void
 }) {
   const [value, setValue] = useState<WorkoutCondition | null>(initial)
@@ -143,6 +229,6 @@ export function ConditionCard({ userId, workoutId, ensureWorkout, initial = null
       <span aria-hidden="true" className="text-lg text-muted">›</span>
     </button>
     {loadFailed && <p role="alert" className="mx-4 mb-2 text-xs text-accent">読み込めませんでした。押すと読み直します。</p>}
-    {open && <ConditionSheet initial={formInitial} saving={saving} error={error} onSave={(v) => void save(v)} onClose={() => setOpen(false)} />}
+    {open && <ConditionSheet initial={formInitial} autoStart={autoStart} day={day ?? localDate()} saving={saving} error={error} onSave={(v) => void save(v)} onClose={() => setOpen(false)} />}
   </>
 }

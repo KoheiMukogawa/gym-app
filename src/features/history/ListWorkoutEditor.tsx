@@ -248,7 +248,7 @@ export function ListWorkoutEditor({ userId, workoutId, newWorkoutId, date, initi
           className={`min-h-7 rounded px-1.5 font-semibold ${unit === value ? 'bg-accent text-white' : 'text-accent'}`}>{value}</button>)}
       </div>
     </header>
-    {savedId && <div className="pt-2"><ConditionCard userId={userId} workoutId={savedId} label="コンディション" /></div>}
+    {savedId && <div className="pt-2"><ConditionCard userId={userId} workoutId={savedId} label="コンディション" day={date} /></div>}
     <section aria-label="この日の記録" className="space-y-4 px-4 pt-2">
       {order.map((id) => {
         const name = names[id] ?? '種目'

@@ -291,7 +291,7 @@ export function WorkoutEditorPage() {
             navigate('/history?date=' + date)
           }}>完了</button>
       </header>
-      {savedId && userId && <div className="-mb-3"><ConditionCard userId={userId} workoutId={savedId} label="コンディション" /></div>}
+      {savedId && userId && <div className="-mb-3"><ConditionCard userId={userId} workoutId={savedId} label="コンディション" day={date} /></div>}
       {error && !(entry && !picking) && <p role="alert" className="px-4 text-sm text-accent">{error}</p>}
       <section className="flex flex-col gap-3 px-4" aria-label="保存済みのセット">
         {groups.map((group) => (

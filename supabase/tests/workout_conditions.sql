@@ -6,12 +6,12 @@ insert into auth.users(id, email, raw_user_meta_data) values
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub', 'd0000000-0000-4000-8000-00000000000a', true);
-insert into public.workouts(id, user_id, condition, gear, gear_items, preworkout, note)
- values ('d0000000-0000-4000-8000-0000000000a1', 'd0000000-0000-4000-8000-00000000000a', 4, true, array['belt','suit'], true, '肩に違和感');
+insert into public.workouts(id, user_id, condition, gear, gear_items, preworkout, preworkout_stim, preworkout_nonstim, started_at, note)
+ values ('d0000000-0000-4000-8000-0000000000a1', 'd0000000-0000-4000-8000-00000000000a', 10, true, array['belt','suit'], true, true, false, '2026-12-15 18:30+09', '肩に違和感');
 do $$ begin
   begin
-    update public.workouts set condition = 6 where id = 'd0000000-0000-4000-8000-0000000000a1';
-    raise exception 'condition 6 accepted';
+    update public.workouts set condition = 11 where id = 'd0000000-0000-4000-8000-0000000000a1';
+    raise exception 'condition 11 accepted';
   exception when check_violation then null; end;
   begin
     update public.workouts set condition = 0 where id = 'd0000000-0000-4000-8000-0000000000a1';
@@ -41,11 +41,15 @@ update public.workouts set condition = 1 where id = 'd0000000-0000-4000-8000-000
 
 reset role;
 do $$ begin
-  if (select condition from public.workouts where id = 'd0000000-0000-4000-8000-0000000000a1') <> 4 then
+  if (select condition from public.workouts where id = 'd0000000-0000-4000-8000-0000000000a1') <> 10 then
     raise exception 'other user changed the condition'; end if;
   if (select gear from public.workouts where id = 'd0000000-0000-4000-8000-0000000000a1') is not false then
     raise exception 'gear false not stored'; end if;
   if (select preworkout from public.workouts where id = 'd0000000-0000-4000-8000-0000000000a1') is not true then
     raise exception 'preworkout not stored'; end if;
+  if (select preworkout_stim and not preworkout_nonstim from public.workouts where id = 'd0000000-0000-4000-8000-0000000000a1') is not true then
+    raise exception 'preworkout types not stored'; end if;
+  if (select started_at from public.workouts where id = 'd0000000-0000-4000-8000-0000000000a1') <> '2026-12-15 09:30+00' then
+    raise exception 'started_at not stored'; end if;
 end $$;
 rollback;

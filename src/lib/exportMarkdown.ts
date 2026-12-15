@@ -2,7 +2,7 @@ import { bodyweightOn, type BodyweightLog } from './bodyweight'
 import { localDate } from './dates'
 import { estimateOneRepMax } from './strength'
 import type { FeedItem } from '../features/feed/queries'
-import { GEAR_OPTIONS, type WorkoutCondition } from '../features/condition/condition'
+import { GEAR_OPTIONS, preworkoutLabel, startTimeLabel, type WorkoutCondition } from '../features/condition/condition'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 const kg = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : value.toFixed(1))
@@ -21,13 +21,16 @@ function dateLabel(iso: string): string {
 function conditionLines(c: WorkoutCondition | null | undefined): string[] {
   if (!c) return []
   const parts: string[] = []
-  if (c.condition !== null) parts.push(`コンディション: ${c.condition}（1が悪い、5が良い）`)
+  const start = startTimeLabel(c.startedAt)
+  if (start) parts.push(`開始: ${start}`)
+  if (c.condition !== null) parts.push(`コンディション: ${c.condition}（1が悪い、10が良い）`)
   if (c.gear === false) parts.push('ギア: なし')
   if (c.gear === true) {
     const names = c.gearItems.map((id) => GEAR_OPTIONS.find(([key]) => key === id)?.[1]).filter(Boolean)
     parts.push(names.length ? `ギア: ${names.join('・')}` : 'ギア: あり')
   }
-  if (c.preworkout !== null) parts.push(`プレワークアウト: ${c.preworkout ? 'あり' : 'なし'}`)
+  const pre = preworkoutLabel(c)
+  if (pre) parts.push(`プレワークアウト: ${pre}`)
   const lines: string[] = []
   if (parts.length) lines.push(parts.join(' / '), '')
   if (c.note.trim()) lines.push(`メモ: ${c.note.trim().replace(/\r?\n/g, ' / ')}`, '')

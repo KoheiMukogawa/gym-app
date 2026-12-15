@@ -13,6 +13,12 @@ export type Announcement = {
 
 export const ANNOUNCEMENTS: Announcement[] = [
   {
+    id: 'condition-v2',
+    publishedAt: '2026-12-15T20:56:00+09:00',
+    title: 'コンディションが10段階になりました',
+    body: 'コンディションは1〜10で選べ、すぐ下のメモに数字の理由を書けます。記録中にメモを書き始めると、その時刻をトレーニング開始時刻として残します（押すと直せます）。プレワークアウトはスティムとノンスティムを分けて残せます。',
+  },
+  {
     id: 'condition-log',
     publishedAt: '2026-12-13T16:57:00+09:00',
     title: '記録の前にコンディションを残せます',
