@@ -968,7 +968,7 @@ export function LogPage({ onFinished, onPickingChange, onScreenChange }: { onFin
   // 今日の記録が届くまで、選んだ種目（や下書きの種目）は開かない
   if (loading || queuedExercise !== null || (todayPending && !picking)) return <Spinner />
   // 記録を始める前にコンディションを残せる（保存するときに今日のワークアウトを作る）
-  const conditionCard = userId ? <ConditionCard userId={userId} workoutId={workoutId} ensureWorkout={ensureWorkout} /> : null
+  const conditionCard = userId ? <ConditionCard userId={userId} workoutId={workoutId} ensureWorkout={ensureWorkout} autoStart /> : null
   if (loadError) return <div className="space-y-4 p-4"><p role="alert" className="text-sm text-accent">{loadError}</p><Button onClick={() => setLoadAttempt((n) => n + 1)}>再試行</Button></div>
 
   // 一覧入力を公開した後に登録した人には、最初に入力方法を選んでもらう

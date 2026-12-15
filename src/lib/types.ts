@@ -37,6 +37,9 @@ export type Workout = {
   gear?: boolean | null
   gear_items?: string[] | null
   preworkout?: boolean | null
+  preworkout_stim?: boolean | null
+  preworkout_nonstim?: boolean | null
+  started_at?: string | null
   created_at: string
 }
 

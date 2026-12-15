@@ -77,6 +77,8 @@
 
 ## 再開時の注意
 
+- 2026-12-15: 今日のコンディション（設計 `docs/superpowers/specs/2026-12-13-workout-condition-design.md` の末尾）を本人の依頼で変更。コンディションは1〜10、シートの並びは コンディション → メモ → ギア → プレワークアウト（スティム／ノンスティムの2つのスイッチ）。記録画面ではメモを書き始めた時刻を開始時刻（`started_at`）として入れ、メモの見出しの右に出す（押すと直せる、履歴の編集では自動で入れない）。メモ欄に焦点が入るとシートの中を欄まで送る。`AutoGrowTextarea` は表示されたときに高さを測り直す（シートの中で長い文が1行に切れていた）。migration `20261215120000_condition_v2.sql`（既存のコンディションを2倍、列3つ）は**本番未適用**。アプリが新しい列を読むので、必ずmigrationを先に適用してから `master` に入れる（逆順だと履歴・フィードが読めなくなる）。お知らせ `condition-v2`（`publishedAt` は公開直前に合わせる）。プライバシーポリシーを改定（12/15）。iPhone実機確認は未実施。
+
 - 2026-12-13: DOTSに使う体重の範囲を、記録日の前後14日以内から前後60日以内に広げた（本人の方針。体重の記録が少ない人でもDOTSが出やすくなる）。migration `20261213150000_dots_weight_window_60.sql`（`big3_member_stats` の体重を探す範囲だけ変える。kgのランキング・今月の伸び・推移は変わらない。SQLテスト `dots_ranking.sql` の境界を60日・61日に直した）。画面の文言（`RankingParts`・`RankingParticipation`）と設計 `docs/superpowers/specs/2026-10-02-dots-ranking-design.md` も60日に合わせた。同じ日に、ランキングのメンバーの詳細へ、DOTSに参加している人だけ一番新しい体重を名前の横に出す変更（migration `20261213140000_ranking_bodyweight.sql`、本人の依頼で本番に適用済み）と、ランキングの範囲選択を見出し右のプルダウンにする変更も入れた。お知らせは足していない。
 
 - 2026-12-13: 一覧入力（REC-05・履歴の一覧編集）で、自重種目（チンニング・ディップスなど `is_bodyweight`）の加重の欄は空なら自重（0kg）として保存する（本人の希望）。プリセットのアブローラーも同じ（自重種目にはせず、`catalog.ts` の `NO_LOAD_EXERCISES`・`emptyWeightIsBodyweight`。欄の見出しは「重さ」のまま）。欄の薄い文字は「自重」。回数だけの行は打ちかけ扱いにしない（`isIncompleteRow`・`planListSave` の `emptyIsBodyweight`、`rowWeightText`）。加重だけの行は従来どおり打ちかけ。DB変更・お知らせなし。

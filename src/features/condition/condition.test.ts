@@ -7,7 +7,8 @@ describe('conditionFromRow', () => {
     expect(isConditionEmpty(conditionFromRow({ note: null }))).toBe(true)
   })
   it('ignores out-of-range scores and unknown gear, and drops gear items unless gear is on', () => {
-    expect(conditionFromRow({ condition: 9 }).condition).toBeNull()
+    expect(conditionFromRow({ condition: 11 }).condition).toBeNull()
+    expect(conditionFromRow({ condition: 10 }).condition).toBe(10)
     expect(conditionFromRow({ gear: true, gear_items: ['belt', 'chalk'] }).gearItems).toEqual(['belt'])
     expect(conditionFromRow({ gear: false, gear_items: ['belt'] }).gearItems).toEqual([])
   })
@@ -15,8 +16,8 @@ describe('conditionFromRow', () => {
 
 describe('conditionToColumns', () => {
   it('keeps gear items only for gear "on" and turns a blank memo into null', () => {
-    expect(conditionToColumns({ condition: 4, gear: false, gearItems: ['belt'], preworkout: true, note: '  ' })).toEqual({
-      condition: 4, gear: false, gear_items: null, preworkout: true, note: null,
+    expect(conditionToColumns({ ...EMPTY_CONDITION, condition: 4, gear: false, gearItems: ['belt'], preworkout: true, preworkoutStim: true, preworkoutNonStim: false, startedAt: '2026-12-15T09:30:00.000Z', note: '  ' })).toEqual({
+      condition: 4, gear: false, gear_items: null, preworkout: true, preworkout_stim: true, preworkout_nonstim: false, started_at: '2026-12-15T09:30:00.000Z', note: null,
     })
     expect(conditionToColumns({ ...EMPTY_CONDITION, gear: true, gearItems: ['belt', 'suit'] }).gear_items).toEqual(['belt', 'suit'])
   })
@@ -28,9 +29,15 @@ describe('conditionToColumns', () => {
 describe('summary', () => {
   it('reads the same everywhere and says 未入力 when nothing is set', () => {
     expect(conditionSummary(EMPTY_CONDITION)).toBe('未入力')
-    const value = { condition: 4, gear: false, gearItems: [], preworkout: true, note: '肩' }
-    expect(conditionParts(value)).toEqual(['コンディション 4', 'ギアなし', 'プレワークあり'])
-    expect(conditionSummary(value)).toBe('コンディション 4 ・ギアなし ・プレワークあり ・メモあり')
+    const value = { ...EMPTY_CONDITION, condition: 8, gear: false, preworkout: true, preworkoutStim: true, preworkoutNonStim: false, note: '肩' }
+    expect(conditionParts(value)).toEqual(['コンディション 8', 'ギアなし', 'プレワーク スティム'])
+    expect(conditionSummary(value)).toBe('コンディション 8 ・ギアなし ・プレワーク スティム ・メモあり')
+    expect(conditionParts({ ...value, preworkoutNonStim: true })).toContain('プレワーク スティム・ノンスティム')
+    expect(conditionParts({ ...value, preworkout: false, preworkoutStim: false })).toContain('プレワークなし')
+    // 種類の列ができる前の記録
+    expect(conditionParts({ ...EMPTY_CONDITION, preworkout: true })).toEqual(['プレワーク あり'])
+    const start = new Date(2026, 11, 15, 8, 5).toISOString()
+    expect(conditionParts({ ...EMPTY_CONDITION, startedAt: start, condition: 6 })).toEqual(['コンディション 6', '開始 8:05'])
     expect(conditionParts({ ...EMPTY_CONDITION, gear: true, gearItems: ['belt', 'wrist_wraps'] })).toEqual(['ギア ベルト・リストラップ'])
     expect(conditionParts({ ...EMPTY_CONDITION, gear: true })).toEqual(['ギアあり'])
   })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildWorkoutMarkdown } from './exportMarkdown'
 import type { FeedItem } from '../features/feed/queries'
+import { EMPTY_CONDITION } from '../features/condition/condition'
 
 // UTCでもJSTでも同じ暦日になる時刻を使う（CIはUTC、手元はJST）
 const at = (date: string) => `${date}T03:00:00Z`
@@ -17,10 +18,10 @@ describe('buildWorkoutMarkdown', () => {
   it('writes the condition line and memo under the date, skipping what is not entered', () => {
     const withCondition: FeedItem = {
       ...item('2026-09-10', [set({})]),
-      condition: { condition: 4, gear: true, gearItems: ['belt', 'suit'], preworkout: false, note: '肩に違和感\n朝食を抜いた' },
+      condition: { ...EMPTY_CONDITION, condition: 7, gear: true, gearItems: ['belt', 'suit'], preworkout: true, preworkoutNonStim: true, preworkoutStim: false, note: '肩に違和感\n朝食を抜いた' },
     }
     const md = buildWorkoutMarkdown({ ...base, items: [withCondition, item('2026-09-11', [set({})])] })
-    expect(md).toContain('コンディション: 4（1が悪い、5が良い） / ギア: ベルト・スーツ・シングレット / プレワークアウト: なし')
+    expect(md).toContain('コンディション: 7（1が悪い、10が良い） / ギア: ベルト・スーツ・シングレット / プレワークアウト: ノンスティム')
     expect(md).toContain('メモ: 肩に違和感 / 朝食を抜いた')
     expect(md.match(/コンディション:/g)).toHaveLength(1)
   })

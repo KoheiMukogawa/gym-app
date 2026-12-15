@@ -3,7 +3,7 @@ import { conditionFromRow, conditionToColumns, type ConditionColumns, type Worko
 
 export async function fetchWorkoutCondition(workoutId: string): Promise<WorkoutCondition | null> {
   const { data, error } = await supabase.from('workouts')
-    .select('condition, gear, gear_items, preworkout, note').eq('id', workoutId).maybeSingle()
+    .select('condition, gear, gear_items, preworkout, preworkout_stim, preworkout_nonstim, started_at, note').eq('id', workoutId).maybeSingle()
   if (error) throw error
   return data ? conditionFromRow(data as ConditionColumns) : null
 }

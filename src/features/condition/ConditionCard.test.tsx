@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ConditionCard } from './ConditionCard'
+import { EMPTY_CONDITION } from './condition'
 
 Object.defineProperties(HTMLDialogElement.prototype, {
   showModal: { configurable: true, value() { this.setAttribute('open', '') } },
@@ -21,12 +22,12 @@ it('creates today\'s workout on save and shows a one-line summary', async () => 
   await userEvent.click(screen.getByRole('button', { name: '4' }))
   await userEvent.click(screen.getByRole('switch', { name: 'ギア' }))
   await userEvent.click(screen.getByRole('checkbox', { name: 'ベルト' }))
-  await userEvent.click(screen.getByRole('switch', { name: 'プレワークアウト' }))
+  await userEvent.click(screen.getByRole('switch', { name: 'スティム' }))
   await userEvent.type(screen.getByLabelText('メモ'), '肩に違和感')
   await userEvent.click(screen.getByRole('button', { name: '保存' }))
   expect(ensureWorkout).toHaveBeenCalled()
-  expect(saveWorkoutCondition).toHaveBeenCalledWith('w1', { condition: 4, gear: true, gearItems: ['belt'], preworkout: true, note: '肩に違和感' })
-  expect(await screen.findByText('コンディション 4 ・ギア ベルト ・プレワークあり ・メモあり')).toBeInTheDocument()
+  expect(saveWorkoutCondition).toHaveBeenCalledWith('w1', { ...EMPTY_CONDITION, condition: 4, gear: true, gearItems: ['belt'], preworkout: true, preworkoutStim: true, preworkoutNonStim: false, note: '肩に違和感' })
+  expect(await screen.findByText('コンディション 4 ・ギア ベルト ・プレワーク スティム ・メモあり')).toBeInTheDocument()
 })
 
 it('keeps the input and offers a retry when saving fails', async () => {
@@ -47,7 +48,8 @@ it('starts the gear choice from last time but not the score', async () => {
   await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
   expect(screen.getByRole('checkbox', { name: 'スーツ・シングレット' })).toBeChecked()
   expect(screen.getByRole('switch', { name: 'ギア' })).toBeChecked()
-  expect(screen.getByRole('switch', { name: 'プレワークアウト' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'スティム' })).not.toBeChecked()
+  expect(screen.getByRole('switch', { name: 'ノンスティム' })).not.toBeChecked()
   expect(screen.getByRole('button', { name: '3' })).toHaveAttribute('aria-pressed', 'false')
 })
 
@@ -56,6 +58,45 @@ it('saves a switch that was left off as なし', async () => {
   await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
   await userEvent.click(screen.getByRole('button', { name: '3' }))
   await userEvent.click(screen.getByRole('button', { name: '保存' }))
-  expect(saveWorkoutCondition).toHaveBeenCalledWith('w1', { condition: 3, gear: false, gearItems: [], preworkout: false, note: '' })
+  expect(saveWorkoutCondition).toHaveBeenCalledWith('w1', { ...EMPTY_CONDITION, condition: 3, gear: false, preworkout: false, preworkoutStim: false, preworkoutNonStim: false })
   expect(await screen.findByText('コンディション 3 ・ギアなし ・プレワークなし')).toBeInTheDocument()
+})
+
+it('offers ten levels with the memo right below them', async () => {
+  render(<ConditionCard userId="u1" workoutId="w1" />)
+  await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
+  const levels = screen.getAllByRole('button', { pressed: false }).filter((b) => /^\d+$/.test(b.textContent ?? ''))
+  expect(levels.map((b) => b.textContent)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'])
+  // 並び: コンディション → メモ → ギア
+  const memo = screen.getByLabelText('メモ')
+  expect(levels[9].compareDocumentPosition(memo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(memo.compareDocumentPosition(screen.getByRole('switch', { name: 'ギア' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+it('records the start time when the memo is first written on the record screen', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 15, 18, 42))
+  render(<ConditionCard userId="u1" workoutId="w1" autoStart />)
+  await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
+  expect(screen.getByText('開始時刻')).toBeInTheDocument()
+  await userEvent.type(screen.getByLabelText('メモ'), '寝不足')
+  expect(screen.getByText('開始 18:42')).toBeInTheDocument()
+  vi.setSystemTime(new Date(2026, 11, 15, 19, 0))
+  await userEvent.type(screen.getByLabelText('メモ'), 'で6')
+  expect(screen.getByText('開始 18:42')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '保存' }))
+  expect(saveWorkoutCondition.mock.calls[0][1].startedAt).toBe(new Date(2026, 11, 15, 18, 42).toISOString())
+  expect(await screen.findByText(/開始 18:42/)).toBeInTheDocument()
+  vi.useRealTimers()
+})
+
+it('does not fill the start time when editing history, but it can be set by hand', async () => {
+  render(<ConditionCard userId="u1" workoutId="w1" day="2026-12-01" />)
+  await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
+  await userEvent.type(screen.getByLabelText('メモ'), 'あとで書いた')
+  expect(screen.getByText('開始時刻')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('トレーニング開始時刻'), { target: { value: '07:15' } })
+  expect(screen.getByText('開始 7:15')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '保存' }))
+  expect(saveWorkoutCondition.mock.calls[0][1].startedAt).toBe(new Date(2026, 11, 1, 7, 15).toISOString())
 })
