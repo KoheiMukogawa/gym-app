@@ -9,6 +9,7 @@ import type { FeedItem } from '../feed/queries'
 import { fetchWorkoutsInRange } from '../history/queries'
 import { fetchBodyweightLogs } from '../profile/bodyweightQueries'
 import { useSession } from '../auth/SessionProvider'
+import { ConditionDetails } from '../condition/ConditionDetails'
 
 export function ExerciseDayDetails({ exerciseId, date }: { exerciseId: string; date: string }) {
   const { userId } = useSession()
@@ -33,7 +34,8 @@ export function ExerciseDayDetails({ exerciseId, date }: { exerciseId: string; d
   }, [userId, exerciseId, date, attempt])
   return <section aria-label="選択日の種目の記録" className="mt-4 space-y-3 border-t border-border pt-4">
     <h3 className="text-sm font-semibold">{date} の記録</h3>
-    {loading ? <Spinner /> : error ? <><p role="alert" className="text-sm text-accent">{error}</p><Button variant="ghost" onClick={() => setAttempt(n => n + 1)}>記録を再試行</Button></> : items.length ? items.map(item => <div key={item.workout_id}>
+    {loading ? <Spinner /> : error ? <><p role="alert" className="text-sm text-accent">{error}</p><Button variant="ghost" onClick={() => setAttempt(n => n + 1)}>記録を再試行</Button></> : items.length ? items.map(item => <div key={item.workout_id} className="space-y-2">
+      {item.condition && <ConditionDetails value={item.condition} />}
       <WorkoutSetDetails item={item} bodyweight={bodyweight} />
       <Link to={`/history/${item.workout_id}`} className="flex min-h-14 items-center justify-center text-sm text-accent">この日の記録を編集</Link>
     </div>) : <p className="text-sm text-muted">この日のこの種目の記録はありません</p>}
