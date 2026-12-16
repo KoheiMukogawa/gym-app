@@ -29,3 +29,28 @@ describe('selected exercise day', () => {
     expect(new Date(end).getDate()).toBe(9)
   })
 })
+
+describe('selected exercise day condition', () => {
+  it('shows the condition, gear, preworkout and memo of that day', async () => {
+    fetchWorkoutsInRange.mockResolvedValueOnce([{
+      workout_id: 'w2', user_id: 'u1', display_name: '本人', performed_at: '2026-08-09T10:00:00Z',
+      condition: { condition: 7, gear: true, gearItems: ['belt', 'wrist_wraps'], preworkout: true, preworkoutStim: true, preworkoutNonStim: false, startedAt: null, note: '寝不足' },
+      sets: [{ exercise_id: 'bench', exercise_name: 'ベンチプレス', weight_kg: 80, reps: 8 }],
+    }])
+    render(<MemoryRouter><ExerciseDayDetails exerciseId="bench" date="2026-08-09" /></MemoryRouter>)
+    const box = await screen.findByLabelText('その日のコンディション')
+    expect(box).toHaveTextContent('コンディション7 / 10')
+    expect(box).toHaveTextContent('ギア ベルト・リストラップ ・プレワーク スティム')
+    expect(box).toHaveTextContent('寝不足')
+  })
+
+  it('shows nothing extra when the condition was not entered', async () => {
+    fetchWorkoutsInRange.mockResolvedValueOnce([{
+      workout_id: 'w3', user_id: 'u1', display_name: '本人', performed_at: '2026-08-10T10:00:00Z', condition: null,
+      sets: [{ exercise_id: 'bench', exercise_name: 'ベンチプレス', weight_kg: 80, reps: 8 }],
+    }])
+    render(<MemoryRouter><ExerciseDayDetails exerciseId="bench" date="2026-08-10" /></MemoryRouter>)
+    await screen.findByText('80.0 kg')
+    expect(screen.queryByLabelText('その日のコンディション')).not.toBeInTheDocument()
+  })
+})

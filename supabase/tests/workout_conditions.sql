@@ -18,7 +18,7 @@ do $$ begin
     raise exception 'condition 0 accepted';
   exception when check_violation then null; end;
   begin
-    update public.workouts set gear_items = array['chalk'] where id = 'd0000000-0000-4000-8000-0000000000a1';
+    update public.workouts set gear_items = array['gloves'] where id = 'd0000000-0000-4000-8000-0000000000a1';
     raise exception 'unknown gear accepted';
   exception when check_violation then null; end;
   begin
@@ -30,7 +30,7 @@ do $$ begin
     raise exception 'long note accepted';
   exception when check_violation then null; end;
 end $$;
-update public.workouts set gear_items = array['belt','power_belt','wrist_wraps','elbow_sleeves','knee_sleeves','lifting_shoes','lifting_straps','suit']
+update public.workouts set gear_items = array['belt','power_belt','wrist_wraps','elbow_sleeves','knee_sleeves','lifting_shoes','lifting_straps','chalk','suit']
  where id = 'd0000000-0000-4000-8000-0000000000a1';
 update public.workouts set gear = false, gear_items = null, note = repeat('あ', 500) where id = 'd0000000-0000-4000-8000-0000000000a1';
 

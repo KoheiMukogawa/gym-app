@@ -123,7 +123,7 @@ it('offers the added gear types', async () => {
   await userEvent.click(screen.getByRole('button', { name: /今日のコンディション/ }))
   await userEvent.click(screen.getByRole('switch', { name: 'ギア' }))
   expect(screen.getAllByRole('checkbox').map((c) => c.textContent)).toEqual([
-    'ベルト', 'パワーベルト', 'リストラップ', 'エルボースリーブ', 'ニースリーブ', 'リフティングシューズ', 'リフティングストラップ', 'スーツ・シングレット',
+    'ベルト', 'パワーベルト', 'リストラップ', 'エルボースリーブ', 'ニースリーブ', 'リフティングシューズ', 'リフティングストラップ', 'チョーク', 'スーツ・シングレット',
   ])
   await userEvent.click(screen.getByRole('checkbox', { name: 'リフティングストラップ' }))
   await userEvent.click(screen.getByRole('button', { name: '保存' }))
