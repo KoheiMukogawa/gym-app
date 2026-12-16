@@ -1,5 +1,5 @@
 /** トレーニング前のコンディション。すべて任意で、null は未入力。 */
-export type GearItem = 'belt' | 'power_belt' | 'wrist_wraps' | 'elbow_sleeves' | 'knee_sleeves' | 'lifting_shoes' | 'lifting_straps' | 'suit'
+export type GearItem = 'belt' | 'power_belt' | 'wrist_wraps' | 'elbow_sleeves' | 'knee_sleeves' | 'lifting_shoes' | 'lifting_straps' | 'chalk' | 'suit'
 
 export type WorkoutCondition = {
   /** 1（悪い）〜10（良い） */
@@ -26,6 +26,7 @@ export const GEAR_OPTIONS: readonly (readonly [GearItem, string])[] = [
   ['knee_sleeves', 'ニースリーブ'],
   ['lifting_shoes', 'リフティングシューズ'],
   ['lifting_straps', 'リフティングストラップ'],
+  ['chalk', 'チョーク'],
   ['suit', 'スーツ・シングレット'],
 ]
 

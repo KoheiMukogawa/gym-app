@@ -9,7 +9,7 @@ describe('conditionFromRow', () => {
   it('ignores out-of-range scores and unknown gear, and drops gear items unless gear is on', () => {
     expect(conditionFromRow({ condition: 11 }).condition).toBeNull()
     expect(conditionFromRow({ condition: 10 }).condition).toBe(10)
-    expect(conditionFromRow({ gear: true, gear_items: ['belt', 'chalk'] }).gearItems).toEqual(['belt'])
+    expect(conditionFromRow({ gear: true, gear_items: ['belt', 'gloves'] }).gearItems).toEqual(['belt'])
     expect(conditionFromRow({ gear: false, gear_items: ['belt'] }).gearItems).toEqual([])
   })
 })
