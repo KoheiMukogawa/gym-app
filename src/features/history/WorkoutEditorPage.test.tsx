@@ -20,7 +20,7 @@ vi.mock('../../components/ui/WheelNumber', () => ({
 const api = vi.hoisted(() => ({
   fetchEditableWorkout: vi.fn(), findWorkoutOnDate: vi.fn(), createDatedWorkout: vi.fn(),
   updateWorkoutSet: vi.fn(), removeWorkoutSet: vi.fn(), removeWorkout: vi.fn(),
-  fetchExercises: vi.fn(), createExercise: vi.fn(), saveEditableSet: vi.fn(), deleteWorkoutIfEmpty: vi.fn(),
+  fetchExercises: vi.fn(), createExercise: vi.fn(), saveEditableSet: vi.fn(), deleteWorkoutIfEmpty: vi.fn(), fetchPreviousWorkout: vi.fn(),
 }))
 vi.mock('./editorQueries', () => api)
 vi.mock('../exercises/queries', () => api)
@@ -52,6 +52,7 @@ beforeEach(() => {
   api.createDatedWorkout.mockResolvedValue(undefined)
   api.findWorkoutOnDate.mockResolvedValue(null)
   api.saveEditableSet.mockResolvedValue(undefined)
+  api.fetchPreviousWorkout.mockResolvedValue(null)
 })
 describe('WorkoutEditorPage', () => {
   it('shows estimated RM and reference values on saved history rows', async () => {
@@ -110,6 +111,26 @@ describe('WorkoutEditorPage', () => {
     expect(screen.getByLabelText('回数')).toHaveValue(12)
     await user.click(screen.getByRole('button', { name: '変更を保存' }))
     await waitFor(() => expect(api.updateWorkoutSet).toHaveBeenLastCalledWith('w1', expect.objectContaining({ id: 's2', weight_kg: 60, reps: 12 }), expect.any(Number)))
+  })
+  it('shows the previous record of the exercise being entered, from before the edited day', async () => {
+    api.fetchExercises.mockResolvedValue([EXERCISE, { ...EXERCISE, id: 'row', name: 'シーテッドロウ' }])
+    api.fetchPreviousWorkout.mockImplementation(async (_user: string, exerciseId: string) => ({
+      performed_at: '2019-12-28T03:00:00Z',
+      sets: [{ id: 'p1', exercise_id: exerciseId, set_index: 1, weight_kg: exerciseId === 'bench' ? 77.5 : 55, reps: 6 }],
+    }))
+    const user = setup()
+    await user.click(await screen.findByRole('button', { name: 'ベンチプレスにセットを追加' }))
+    const card = screen.getByRole('heading', { name: 'ベンチプレス' }).closest('section')!
+    expect((await within(card).findAllByText(/77\.5kg × 6回/))[0]).toBeVisible()
+    expect(api.fetchPreviousWorkout).toHaveBeenLastCalledWith('u1', 'bench', '2020-01-02')
+    // この日まだやっていない種目に変えても、その種目の前回を出す
+    await user.click(screen.getByRole('button', { name: /種目を変更/ }))
+    expect(screen.queryByLabelText('前回の記録')).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'シーテッドロウ' }))
+    expect((await screen.findAllByText(/55kg × 6回/))[0]).toBeVisible()
+    expect(screen.queryAllByText(/77\.5kg × 6回/)).toHaveLength(0)
+    await user.click(screen.getByRole('button', { name: 'キャンセル' }))
+    expect(screen.queryByLabelText('前回の記録')).not.toBeInTheDocument()
   })
   it('updates a past set without creating another workout', async () => {
     const user = setup()

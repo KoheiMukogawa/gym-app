@@ -1,6 +1,7 @@
 import { weightStep } from '../../lib/calc'
 import { ConditionCard } from '../condition/ConditionCard'
 import { WheelNumber } from '../../components/ui/WheelNumber'
+import { PreviousWorkoutCard } from '../workout-log/PreviousWorkoutCard'
 import { SetRmLabel } from '../workout-log/SetRmLabel'
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -250,6 +251,10 @@ export function WorkoutEditorPage() {
   // この日のその種目のセットに1kg単位の重量があれば、ダイヤルも1kg刻みにする
   const entryStep = weightStep(entry ? [...sets].filter((s) => s.exercise_id === entry.exercise_id).sort((a, b) => b.set_index - a.set_index).map((s) => s.weight_kg) : [])
   const [year, month, day] = date.split('-').map(Number)
+  // 記録画面と同じく、入力中の種目の前回の記録（この日より前）を見ながら打てるようにする
+  const previousCard = entry && !picking && userId
+    ? <PreviousWorkoutCard key={`${userId}:${entry.exercise_id}:${date}`} userId={userId} exerciseId={entry.exercise_id}
+        isBodyweight={entryIsBodyweight} before={date} /> : null
 
   const entryForm = entry && !picking ? (
         <form className="flex min-h-0 flex-col"
@@ -297,6 +302,7 @@ export function WorkoutEditorPage() {
         {groups.map((group) => (
           <section key={group.id} className="rounded-xl border border-border bg-surface p-4">
             <h2 className="mb-1 text-sm font-semibold">{names[group.id] ?? '種目'}</h2>
+            {entry?.exercise_id === group.id && previousCard}
             <ul className="divide-y divide-border">
               {[...group.sets].sort((a, b) => a.set_index - b.set_index).map((set, index) => (
                 <SwipeRow key={set.id} id={`history-set-${set.id}`} className={savedSetId === set.id ? 'rounded-lg outline outline-2 outline-accent' : ''}
@@ -321,6 +327,8 @@ export function WorkoutEditorPage() {
             <button type="button" disabled={busy} aria-label={(names[group.id] ?? '種目') + 'にセットを追加'} className="mt-2 min-h-14 w-full rounded-xl border border-border text-sm text-muted active:bg-border" onClick={() => addToExercise(group.id)}>＋ セットを追加</button>
           </section>
         ))}
+        {/* この日まだ記録の無い種目は、カードがないので一覧の下に出す */}
+        {entry && !groups.some((group) => group.id === entry.exercise_id) && previousCard}
         {sets.some(set => set.reps > 10 && set.reps <= 30) && <p className="text-xs text-muted">11〜30回の推定1RMは参考値です。BIG3・ランキングには使用しません。</p>}
         {sets.length > 0 && <p className="text-center text-xs text-muted">セットをタップで編集、左にスワイプで削除</p>}
         {sets.length === 0 && !picking && !entry && <p className="py-4 text-sm text-muted">セットがありません。種目を選んで追加できます。</p>}
