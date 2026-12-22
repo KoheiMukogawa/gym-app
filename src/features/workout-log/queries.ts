@@ -1,12 +1,13 @@
+import { localDate } from '../../lib/dates'
 import { supabase } from '../../lib/supabase'
 import type { Workout, WorkoutSet } from '../../lib/types'
 import type { LoggedSet } from './logReducer'
 
 export type PreviousWorkout = { performed_at: string; sets: LoggedSet[] }
 
-/** The most recent completed day for this exercise, including all its sets and memos. */
-export async function fetchPreviousWorkout(userId: string, exerciseId: string): Promise<PreviousWorkout | null> {
-  const [start] = todayRange()
+/** The most recent day with this exercise before the given day (YYYY-MM-DD, today by default), including all its sets and memos. */
+export async function fetchPreviousWorkout(userId: string, exerciseId: string, before?: string): Promise<PreviousWorkout | null> {
+  const [start] = dayRange(before)
   const { data, error } = await supabase
     .from('workouts')
     .select('performed_at, workout_sets!inner(id, exercise_id, set_index, weight_kg, reps, note)')
@@ -24,16 +25,17 @@ export async function fetchPreviousWorkout(userId: string, exerciseId: string): 
   return sets.length ? { performed_at: row.performed_at, sets } : null
 }
 
-function todayRange(): [string, string] {
-  const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+/** 端末の暦日の始まりと終わり。省略すると今日。 */
+function dayRange(date = localDate()): [string, string] {
+  const [year, month, day] = date.split('-').map(Number)
+  const start = new Date(year, month - 1, day)
+  const end = new Date(year, month - 1, day + 1)
   return [start.toISOString(), end.toISOString()]
 }
 
 /** 今日（端末の暦日）のワークアウトと、その中のセットを返す。1日1件の記録にまとめるため。 */
 export async function fetchTodayWorkout(userId: string): Promise<{ id: string; sets: LoggedSet[] } | null> {
-  const [start, end] = todayRange()
+  const [start, end] = dayRange()
   const { data, error } = await supabase
     .from('workouts')
     .select('id, workout_sets(id, exercise_id, set_index, weight_kg, reps, note, created_at)')
@@ -54,7 +56,7 @@ export async function fetchTodayWorkout(userId: string): Promise<{ id: string; s
 
 /** 今日のワークアウトがあればそれを使い、なければ作る。同じ日のセットを1件の記録にまとめる。 */
 export async function createWorkout(userId: string): Promise<Workout> {
-  const [start, end] = todayRange()
+  const [start, end] = dayRange()
   const { data: existing, error: findError } = await supabase
     .from('workouts')
     .select()

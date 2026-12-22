@@ -6,8 +6,10 @@ import { toMessage } from '../../lib/errors'
 import { fetchPreviousWorkout, type PreviousWorkout } from './queries'
 
 /** Mounted with an exercise/user key so old results and expansion never follow a new selection. */
-export function PreviousWorkoutCard({ userId, exerciseId, isBodyweight }: {
+export function PreviousWorkoutCard({ userId, exerciseId, isBodyweight, before }: {
   userId: string; exerciseId: string; isBodyweight: boolean
+  /** この日（YYYY-MM-DD）より前の記録を出す。省略すると今日 */
+  before?: string
 }) {
   const [workout, setWorkout] = useState<PreviousWorkout | null>(null)
   const [loading, setLoading] = useState(true)
@@ -15,12 +17,12 @@ export function PreviousWorkoutCard({ userId, exerciseId, isBodyweight }: {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let active = true
-    fetchPreviousWorkout(userId, exerciseId)
+    fetchPreviousWorkout(userId, exerciseId, before)
       .then(value => { if (active) setWorkout(value) })
       .catch(reason => { if (active) setError(toMessage(reason)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [userId, exerciseId, attempt])
+  }, [userId, exerciseId, before, attempt])
 
   if (loading) return <p role="status" className="text-xs text-muted">前回の記録を読み込み中…</p>
   if (error) return <section aria-label="前回の記録" className="rounded-xl border border-border px-3 py-2">
