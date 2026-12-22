@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { Big3Column, HomePage } from './HomePage'
 import { invalidateMonthWorkouts } from '../history/useMonthWorkouts'
 import { buildStrengthSnapshot } from '../strength/strengthSnapshot'
+import { EMPTY_CONDITION } from '../condition/condition'
 import type { FeedItem } from '../feed/queries'
 import { writeCache } from '../../lib/localCache'
 
@@ -61,6 +62,25 @@ describe('HomePage', () => {
     expect(within(screen.getByRole('region', { name: 'BIG3' })).getByText('430')).toBeInTheDocument()
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it("shows today's condition and memo above the sets, linked to the editor, and nothing when it is not entered", async () => {
+    const today = at(new Date().getDate())
+    fetchStrengthSnapshot.mockResolvedValue(buildStrengthSnapshot([...EXERCISES], [], []))
+    fetchMonthWorkouts.mockResolvedValue([{ ...item('w-today', today), condition: { ...EMPTY_CONDITION, condition: 4, gear: false, note: '寝不足' } }])
+    const { unmount } = render(<MemoryRouter><HomePage /></MemoryRouter>)
+    const link = await screen.findByRole('link', { name: '今日のコンディションを編集' })
+    expect(link).toHaveAttribute('href', '/history/w-today')
+    expect(link).toHaveTextContent('コンディション4 / 10')
+    expect(link).toHaveTextContent('ギアなし')
+    expect(link).toHaveTextContent('寝不足')
+    expect(link.compareDocumentPosition(screen.getByRole('region', { name: 'ベンチプレス' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    unmount()
+    invalidateMonthWorkouts()
+    fetchMonthWorkouts.mockResolvedValue([item('w-today', today)])
+    render(<MemoryRouter><HomePage /></MemoryRouter>)
+    expect(await screen.findByRole('region', { name: 'ベンチプレス' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '今日のコンディションを編集' })).not.toBeInTheDocument()
   })
 
   it('offers the starting bests to someone with no BIG3 record', async () => {

@@ -8,6 +8,7 @@ import { toMessage } from '../../lib/errors'
 import { cachedBodyweightLogs, cachedStrengthGoals, cachedStrengthSnapshot } from '../../lib/cachedData'
 import { strengthTotal } from '../../lib/strength'
 import { useSession } from '../auth/SessionProvider'
+import { ConditionDetails } from '../condition/ConditionDetails'
 import type { FeedItem } from '../feed/queries'
 import { WorkoutSetDetails } from '../feed/WorkoutSetDetails'
 import { MonthCalendar } from '../history/MonthCalendar'
@@ -75,9 +76,15 @@ export function Big3Column({ snapshot, goal }: { snapshot: StrengthSnapshot; goa
   </Link>
 }
 
-/** Names open progress; tapping the set rows still edits today's record. */
+/** Names open progress; tapping the condition or the set rows edits today's record. */
 function TodayWorkout({ item, bodyweight }: { item: FeedItem; bodyweight: number | null }) {
-  return <WorkoutSetDetails item={item} bodyweight={bodyweight} editHref={`/history/${item.workout_id}`} />
+  const editHref = `/history/${item.workout_id}`
+  return <div className="flex flex-col gap-2">
+    {item.condition && <Link to={editHref} aria-label="今日のコンディションを編集" className="block rounded-xl active:opacity-70 focus-visible:outline-2 focus-visible:outline-accent">
+      <ConditionDetails value={item.condition} />
+    </Link>}
+    <WorkoutSetDetails item={item} bodyweight={bodyweight} editHref={editHref} />
+  </div>
 }
 export function HomePage() {
   const { userId } = useSession()
